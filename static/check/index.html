@@ -22,7 +22,7 @@ dialog{border:0;border-radius:14px;padding:18px;max-width:420px;width:calc(100% 
 @media(min-width:800px){#foot{padding:12px 20px}.row{max-width:640px}}
 </style></head><body>
 <header><select id="list" aria-label="Which spots to show"></select><input id="find" list="names" placeholder="Find a spot" aria-label="Find a spot"><datalist id="names"></datalist><button id="send">Send</button></header>
-<div id="stage"><div id="map"></div><svg id="ring" aria-label="Winds that work"></svg><button id="view">Photo</button></div>
+<div id="stage"><div id="map"></div><svg id="ring" aria-label="Winds that work"></svg><button id="view">Map</button></div>
 <div id="foot"><h1 id="name"></h1><p id="says" aria-live="polite"></p><p class="sub" id="guide"></p><p class="sub" id="why"></p>
 <div class="row"><button id="any" aria-pressed="false">Any direction</button><button id="pin" aria-pressed="false">Pin is wrong</button></div>
 <div class="row"><button id="back">Back</button><button id="skip">Skip</button><button id="save">Save and next</button></div>
@@ -34,15 +34,19 @@ dialog{border:0;border-radius:14px;padding:18px;max-width:420px;width:calc(100% 
 const $=i=>document.getElementById(i),KEY='kite-wind-check',wrap=a=>((a%360)+360)%360,R=Math.PI/180;
 const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>DIR[Math.round(wrap(d)/22.5)%16];
 const STATE={wa:'Western Australia',nt:'Northern Territory',sa:'South Australia',qld:'Queensland',nsw:'New South Wales',vic:'Victoria',tas:'Tasmania'};
-let zoom=11,S=[],done={},order=[],at=0,a=0,b=180,any=false,pin=false,moved=false;
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(KEY+k);localStorage.setItem(KEY+k,v)}catch(e){return null}};
+let zoom=+pref('-zoom')||11,S=[],done={},order=[],at=0,a=0,b=180,any=false,pin=false,moved=false;
 try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(done));return true}catch(e){$('count').textContent='This browser won’t save your answers. Use Send before you close the page.';return false}};
 const map=L.map('map',{zoomControl:false,dragging:false,touchZoom:'center',scrollWheelZoom:'center',doubleClickZoom:'center',keyboard:false,maxZoom:18,minZoom:9});
 L.control.zoom({position:'topleft'}).addTo(map);
-const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
 const photo=L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxZoom:18,maxNativeZoom:14,attribution:'EOxCloudless <a href="https://cloudless.eox.at">cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)'});
-map.on('zoomend',()=>{if(map.getZoom())zoom=map.getZoom()});
-$('view').onclick=()=>{const p=map.hasLayer(photo);map.removeLayer(p?photo:osm);(p?osm:photo).addTo(map);$('view').textContent=p?'Photo':'Map'};
+map.on('zoomend',()=>{if(map.getZoom()&&S.length){zoom=map.getZoom();pref('-zoom',zoom)}});
+// the photo or the plain map, whichever was used last
+function look(p){(p?osm:photo).remove();(p?photo:osm).addTo(map);$('view').textContent=p?'Map':'Photo'}
+look(pref('-view')!='map');
+$('view').onclick=()=>{const p=!map.hasLayer(photo);look(p);pref('-view',p?'photo':'map')};
 const dot=L.circleMarker([0,0],{radius:7,color:'#fff',weight:2,fillColor:'#012a4a',fillOpacity:1,interactive:false});
 // ---- the ring ----
 const span=()=>any?360:wrap(b-a)||360;
