@@ -53,8 +53,9 @@ function band(from,len,r1,r2){
   const g=len>180?1:0;return`M${pt(from,r2)}A${r2},${r2} 0 ${g} 1 ${pt(from+len,r2)}L${pt(from+len,r1)}A${r1},${r1} 0 ${g} 0 ${pt(from,r1)}Z`}
 function draw(){
   const w=$('stage').clientWidth,h=$('stage').clientHeight;cx=w/2;cy=h/2;r=Math.max(70,Math.min(w,h)/2-46);const n=span(),s=S[order[at]],w9=9/(r-41)/R;if(!s)return;
-  let x=`<path d="${band(0,360,r-11,r+11)}" fill="#a5301f" fill-opacity=".28" fill-rule="evenodd"/><path class="h" data-h="turn" d="${band(a,n,r-13,r+13)}" fill="#1f9a8c" fill-opacity=".9" fill-rule="evenodd"/>`;
-  if(!any)x+=`<path d="M${cx},${cy}L${pt(a,r)}A${r},${r} 0 ${n>180?1:0} 1 ${pt(a+n,r)}Z" fill="#1f9a8c" fill-opacity=".13"/>`;
+  let x=`<path d="${band(0,360,r-11,r+11)}" fill="#d63a24" fill-opacity=".85" stroke="#fff" stroke-width="2" fill-rule="evenodd"/><path class="h" data-h="turn" d="${band(a,n,r-13,r+13)}" fill="#19b39f" stroke="#fff" stroke-width="2" fill-rule="evenodd"/>`;
+  if(!any)x+=`<path d="M${cx},${cy}L${pt(a,r)}A${r},${r} 0 ${n>180?1:0} 1 ${pt(a+n,r)}Z" fill="#19b39f" fill-opacity=".22"/>`+[["#fff",7],["#012a4a",3]].map(([c,w])=>`<path d="M${pt(a,r)}L${cx},${cy}L${pt(b,r)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`).join("");
+  x+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#012a4a" stroke="#fff" stroke-width="2"/>`;
   for(const[p,q]of s[7])x+=`<path d="${band(p-2,wrap(q-p)+4,r+16,r+21)}" fill="#f75c03"/>`; // the wind in the guide
   for(let d=0,k=Math.max(3,Math.round(n/30));d<k;d++){const g=a+n*(d+.5)/k,[x1,y1]=pt(g,r-22),[x2,y2]=pt(g,r-50),[x3,y3]=pt(g-w9,r-41),[x4,y4]=pt(g+w9,r-41);x+=`<path d="M${x1},${y1}L${x2},${y2}M${x3},${y3}L${x2},${y2}L${x4},${y4}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M${x1},${y1}L${x2},${y2}M${x3},${y3}L${x2},${y2}L${x4},${y4}" fill="none" stroke="#12705f" stroke-width="3" stroke-linecap="round"/>`}
   ['N','E','S','W'].forEach((c,i)=>{const[X,Y]=pt(i*90,r+34);x+=`<text x="${X}" y="${Y}">${c}</text>`});
