@@ -32,20 +32,21 @@ jobs:
           path: data
           key: wind-${{ github.run_id }}
           restore-keys: wind-
-      - run: python -u build.py
+      - id: wind
+        run: python -u build.py
         env:
-          FORCE: ${{ github.event_name != 'schedule' }}
-      - id: new
-        run: if [ -f site/manifest.json ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.new.outputs.yes
+          EVENT: ${{ github.event_name }}
+      - if: steps.wind.outputs.result == 'new' || github.event_name != 'schedule'
         uses: actions/cache/save@v4
         with:
           path: data
           key: wind-${{ github.run_id }}
-      - if: steps.new.outputs.yes
+      - if: steps.wind.outputs.ready
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - if: steps.new.outputs.yes
+      - if: steps.wind.outputs.ready
         id: deploy
         uses: actions/deploy-pages@v4
+      - if: steps.wind.outputs.result == 'failed'   # shows a red cross on GitHub
+        run: exit 1

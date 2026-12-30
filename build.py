@@ -1,11 +1,12 @@
 """Turns the free ECMWF forecast into small files that the kite map can read.
 
 Runs on GitHub just after each of the 4 ECMWF forecasts a day, with a backup an hour
-later (see .github/workflows/wind.yml). A run that finds nothing new stops straight away.
+later (see .github/workflows/wind.yml). Every run puts the site online again, so that the log is complete.
 
 Output, in site/:
   manifest.json            which forecast this is, and the times it covers
   wind.js, spotinfo.json   copied from static/ (the overlay, and the wind each guide asks for)
+  log/                     a page showing every check, and any that failed or never ran
   preview/                 a copy of the live map with the wind on it
   <run>/<n>/spots.bin      wind at each kite spot (n counts through the times)
   <run>/<n>/0_0_0.bin      the whole world, a point each 1 degree
@@ -78,13 +79,14 @@ def find(now):
     sys.exit("No forecast could be found:\n" + "\n".join(problems))
 
 
-def published():
+def published(path, otherwise):
+    """A JSON file as it is online now. The query makes sure an old copy is not served."""
     try:
-        with urllib.request.urlopen(SITE + "manifest.json", timeout=30) as r:
+        with urllib.request.urlopen(f"{SITE}{path}?{int(time.time())}", timeout=30) as r:
             return json.load(r)
     except Exception as e:
-        print("nothing published yet:", e)
-        return {}
+        print("could not read", path, "-", e)
+        return otherwise
 
 
 def read(path):
@@ -181,28 +183,51 @@ def preview():
     (OUT / "preview/index.html").write_text(s)
 
 
-def main():
-    now = dt.datetime.now(UTC)
-    source, run, resol = find(now)
-    name = run.strftime("%Y%m%d%H")
-    old = published()
-    if old.get("run") == name and old.get("resol") == resol and os.environ.get("FORCE") != "true":
-        print("already up to date:", name)
-        return
-    pts = spots()
-    where = [[str(p["properties"]["fid"]), *p["geometry"]["coordinates"][:2]] for p in pts]
-    kept = json.loads((KEEP / "kept.json").read_text()) if (KEEP / "kept.json").exists() else {}
-    if kept.get("run") == name and kept.get("resol") == resol and kept.get("where") == where:
-        print("using the forecast already downloaded:", name)
-        times = kept["times"]
-    else:
-        times = download(source, run, name, resol, now, where)
-    shutil.copytree(KEEP / name, OUT / name)
+def put_together(kept, now):
+    """Fill site/ from the forecast in data/, plus everything in static/."""
+    shutil.rmtree(OUT, ignore_errors=True)
+    shutil.copytree(KEEP / kept["run"], OUT / kept["run"])
     shutil.copytree("static", OUT, dirs_exist_ok=True)
     preview()
     (OUT / "manifest.json").write_text(json.dumps({
-        "run": name, "resol": resol, "made": int(now.timestamp()), "unit": UNIT, "every": STEP,
-        "times": times, "spots": [w[0] for w in where]}, separators=(",", ":")))
+        "run": kept["run"], "resol": kept["resol"], "made": int(now.timestamp()), "unit": UNIT, "every": STEP,
+        "times": kept["times"], "spots": [w[0] for w in kept["where"]]}, separators=(",", ":")))
+
+
+def update(now, kept):
+    """Bring data/ up to date. Returns the forecast to show, and whether it had to be downloaded."""
+    source, run, resol = find(now)
+    name = run.strftime("%Y%m%d%H")
+    where = [[str(p["properties"]["fid"]), *p["geometry"]["coordinates"][:2]] for p in spots()]
+    # a mirror can lag behind, so never swap to an older forecast than the one already held
+    if kept and kept["where"] == where and (kept["run"] > name or kept["run"] == name and kept["resol"] == resol):
+        print("nothing newer than", kept["run"])
+        return kept
+    return download(source, run, name, resol, now, where)
+
+
+def main():
+    now = dt.datetime.now(UTC)
+    kept = json.loads((KEEP / "kept.json").read_text()) if (KEEP / "kept.json").exists() else None
+    shown = published("manifest.json", {}).get("run")
+    row = {"t": int(now.timestamp()), "by": os.environ.get("EVENT", "by hand")}
+    try:
+        got = update(now, kept)
+        row["result"] = "same" if got["run"] == shown else "new"
+    except (Exception, SystemExit) as e:
+        print("FAILED:", e)
+        got = kept if (KEEP / "kept.json").exists() else None
+        row.update(result="failed", note=(" ".join(str(e).split()) or type(e).__name__)[:200])
+    if got:
+        row["run"] = got["run"]
+        put_together(got, now)
+        row["took"] = int((dt.datetime.now(UTC) - now).total_seconds())
+        rows = published("log/log.json", [])
+        (OUT / "log/log.json").write_text(json.dumps((rows + [row])[-400:], separators=(",", ":")))
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"result={row['result']}\nready={'yes' if got else ''}\n")
+    print("result:", row)
 
 
 def download(source, run, name, resol, now, where):
@@ -224,8 +249,9 @@ def download(source, run, name, resol, now, where):
         write_step(KEEP / name / str(n), f, lat, lon)
         print("done hour", step, "from", used, flush=True)
     times = [int((run + dt.timedelta(hours=s)).timestamp()) for s in steps]
-    (KEEP / "kept.json").write_text(json.dumps({"run": name, "resol": resol, "times": times, "where": where}))
-    return times
+    kept = {"run": name, "resol": resol, "times": times, "where": where}
+    (KEEP / "kept.json").write_text(json.dumps(kept))
+    return kept
 
 
 if __name__ == "__main__":
