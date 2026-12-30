@@ -21,6 +21,7 @@ SITE = "https://rapture-zone.github.io/wind/"
 LIVE = "https://raw.githubusercontent.com/Rapture-zone/Rapture-Kite-Spots/main/"
 MAP = "https://map.kitingspots.com/"
 OUT = pathlib.Path("site")
+KEEP = pathlib.Path("data")    # the last forecast, kept between runs so a design change needs no download
 PARAMS = ["10u", "10v", "10fg", "msl"]
 STEP, AHEAD = 3, 45      # hours between times, and hours kept past now
 UNIT = 0.4               # metres a second for each count, for wind and gusts
@@ -40,7 +41,7 @@ def find(now):
     from ecmwf.opendata import Client
     problems = []
     for resol in ("0p1", "0p25"):
-        for source in ("ecmwf", "aws", "google"):
+        for source in ("aws", "google", "ecmwf"):
             try:
                 c = Client(source=source, model="ifs", resol=resol)
                 run = c.latest(type="fc", levtype="sfc", step=66, param=PARAMS).replace(tzinfo=UTC)
@@ -164,10 +165,28 @@ def main():
     if old.get("run") == name and old.get("resol") == resol and os.environ.get("FORCE") != "true":
         print("already up to date:", name)
         return
-    steps = pick(now, run)
-    print(f"building {name} at {resol}, hours {steps[0]} to {steps[-1]}")
     pts = spots()
-    lon, lat = np.array([p["geometry"]["coordinates"][:2] for p in pts]).T
+    where = [[str(p["properties"]["fid"]), *p["geometry"]["coordinates"][:2]] for p in pts]
+    kept = json.loads((KEEP / "kept.json").read_text()) if (KEEP / "kept.json").exists() else {}
+    if kept.get("run") == name and kept.get("resol") == resol and kept.get("where") == where:
+        print("using the forecast already downloaded:", name)
+        times = kept["times"]
+    else:
+        times = download(client, run, name, resol, now, where)
+    shutil.copytree(KEEP / name, OUT / name)
+    shutil.copytree("static", OUT, dirs_exist_ok=True)
+    preview()
+    (OUT / "manifest.json").write_text(json.dumps({
+        "run": name, "resol": resol, "made": int(now.timestamp()), "unit": UNIT, "every": STEP,
+        "times": times, "spots": [w[0] for w in where]}, separators=(",", ":")))
+
+
+def download(client, run, name, resol, now, where):
+    steps = pick(now, run)
+    print(f"building {name} at {resol} from {getattr(client, 'source', '?')}, hours {steps[0]} to {steps[-1]}", flush=True)
+    lon, lat = np.array([w[1:] for w in where], float).T
+    shutil.rmtree(KEEP, ignore_errors=True)
+
     for n, step in enumerate(steps):
         with tempfile.TemporaryDirectory() as t:
             path = os.path.join(t, "f.grib2")
@@ -177,14 +196,11 @@ def main():
         missing = set(PARAMS) - set(f)
         if missing:
             sys.exit(f"hour {step} has no {missing}")
-        write_step(OUT / name / str(n), f, lat, lon)
-        print("done hour", step)
-    shutil.copytree("static", OUT, dirs_exist_ok=True)
-    preview()
-    (OUT / "manifest.json").write_text(json.dumps({
-        "run": name, "resol": resol, "made": int(now.timestamp()), "unit": UNIT, "every": STEP,
-        "times": [int((run + dt.timedelta(hours=s)).timestamp()) for s in steps],
-        "spots": [str(p["properties"]["fid"]) for p in pts]}, separators=(",", ":")))
+        write_step(KEEP / name / str(n), f, lat, lon)
+        print("done hour", step, flush=True)
+    times = [int((run + dt.timedelta(hours=s)).timestamp()) for s in steps]
+    (KEEP / "kept.json").write_text(json.dumps({"run": name, "resol": resol, "times": times, "where": where}))
+    return times
 
 
 if __name__ == "__main__":
