@@ -26,9 +26,9 @@ function missed(log,now){
 const SAY={new:'New forecast put on the map',same:'Checked, nothing new',failed:'Check failed',missed:'GitHub didn’t run this check'},WHO={schedule:'Automatic',push:'Started by an upload'};
 fetch('log.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(log=>{
   const now=Date.now()/1000,good=log.filter(r=>r.result!='failed').pop(),end=log[log.length-1],gone=missed(log,now);
-  const ok=end.result!='failed'&&now-good.t<8.5*3600;
+  const auto=log.filter(r=>r.by=='schedule').pop()||log[0],stopped=now-auto.t>9*3600,ok=good&&end.result!='failed'&&!stopped;
   $('now').className=ok?'':'bad';
-  $('now').innerHTML='<b>'+(ok?'Working':end.result=='failed'?'The last check failed':'No checks lately')+'</b><p>Last good check: '+(good?day(good.t)+', '+clock(good.t)+'. The map is using the forecast ECMWF started '+issued(good.run)+'.':'none yet.')+'</p>';
+  $('now').innerHTML='<b>'+(ok?'Working':end.result=='failed'?'The last check failed':'Automatic checks have stopped')+'</b><p>Last good check: '+(good?day(good.t)+', '+clock(good.t)+'. The map is using the forecast ECMWF started '+issued(good.run)+'.':'none yet.')+'</p>';
   let h='',was='';
   for(const r of[...log,...gone].sort((a,b)=>b.t-a.t).slice(0,120)){
     const d=day(r.t);if(d!=was){h+=(was?'</ul>':'')+'<h2>'+d+'</h2><ul>';was=d}
