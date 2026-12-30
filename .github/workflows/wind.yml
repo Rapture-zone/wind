@@ -1,9 +1,9 @@
 name: Wind forecast
 on:
   schedule:
-    # Just after each ECMWF release, then a backup an hour later. Times are UTC; Queensland is 10 hours ahead.
-    - cron: "50 9,10,21,22 * * *"   # 7:50 and 8:50, evening and morning in Queensland
-    - cron: "45 2,3,14,15 * * *"    # 12:45 and 1:45, afternoon and night in Queensland
+    # Just after each ECMWF release, then a backup an hour later. Times are UTC; Perth is 8 hours ahead.
+    - cron: "52 9,10,21,22 * * *"   # 5:52 and 6:52, evening and morning in Perth
+    - cron: "47 2,3,14,15 * * *"    # 10:47 and 11:47, morning and night in Perth
   workflow_dispatch:
   push:
     branches: [main]
