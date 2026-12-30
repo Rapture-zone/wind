@@ -83,7 +83,9 @@ let turn=0;
 function refresh(){if(!on||!F)return Promise.resolve();const me=++turn;return fetchView(hour).then(()=>{if(me==turn&&on)draw()})}
 
 // ---- THE RULES. Knots, and how the wind meets the beach. Change them here. ----
-function angle(b,from){const d=Math.abs((from-b+540)%360-180);return d<30?'onshore':d<60?'cross-onshore':d<120?'cross-shore':d<150?'cross-offshore':'offshore'}
+// Which way the wind meets the beach, from the way the beach faces (b) and where the wind is from.
+const off=(b,from)=>Math.abs((from-b+540)%360-180);
+const angle=d=>d<30?'onshore':d<60?'cross-onshore':d<=95?'cross-shore':d<150?'cross-offshore':'offshore';
 // Each rating starts at this average wind. Very strong gusts lift a spot to the higher rating.
 const LIMIT={foil:8,send:13,push:25,big:36},GUSTY={foil:99,send:25,push:35,big:45};
 function rate(o,h){
@@ -91,11 +93,15 @@ function rate(o,h){
   const k=Math.round(w.k),g=Math.round(w.g),i=o.info||{},out=(r,why,name)=>({r,why,w,name});
   if(i.ban)return out('pub','Kiting isn’t allowed here.','No kiting');
   if(k<LIMIT.foil)return out('pub','Only '+k+(k==1?' knot':' knots')+(g>=GUSTY.send?', but gusting '+g:'')+'.');
-  // our spots use the wind in their guide, with 20 degrees of give each side
-  const known=i.dirs&&i.dirs.length,a=!known&&i.sea!=null?angle(i.sea,w.from):'';
-  if(known&&!i.dirs.some(([p,q])=>wrap(w.from-p+20,360)<=wrap(q-p,360)+40))return out('pub',`${k} knots from the ${dir(w.from)}, but this spot wants ${i.wind}.`,'Wrong direction');
-  if(a=='offshore')return out('pub',k+' knots, but it looks offshore here, so it can blow you out to sea.','Offshore');
-  const kn=k+' knots, gusting '+g+'.',note=a?' It looks '+a+' here.':'';
+  // The beach comes first: any wind along it or onto it is rated on strength, in the guide or not.
+  // Offshore wind only counts where the guide itself lists it. A spot with no facing goes by its guide.
+  const known=i.dirs&&i.dirs.length,within=give=>known&&i.dirs.some(([p,q])=>wrap(w.from-p+give,360)<=wrap(q-p,360)+2*give);
+  const d=i.sea==null?null:off(i.sea,w.from),a=d==null?'':angle(d),away=d>90; // the facings can be 20 degrees or so out, so unlisted wind stops at side-on
+  const listed=within(d>105?1:20),guide=known?' The guide lists '+i.wind.replace(/\.$/,'')+'.':'';
+  if(!listed&&away)return out('pub',k+' knots from the '+dir(w.from)+(d<150?', which is partly offshore here':', which is offshore here')+', so it can push you out to sea.','Offshore');
+  if(known&&!listed&&d==null)return out('pub',`${k} knots from the ${dir(w.from)}, but this spot wants ${i.wind}.`,'Wrong direction');
+  const kn=k+' knots, gusting '+g+'.',cap=a.charAt(0).toUpperCase()+a.slice(1);
+  const note=listed?(d>120?' The guide lists this wind, but it looks '+a+' here, so take care.':''):!a?'':a=='onshore'?' Straight onshore here, so launching is harder.'+guide:' '+cap+' here.'+guide;
   const lv=['foil','send','push','big'].filter(r=>k>=LIMIT[r]||g>=GUSTY[r]).pop();
   if(lv=='foil')return out('foil',kn+' Foil, or your biggest kite.'+note);
   if(lv=='send')return out('send',kn+note);
