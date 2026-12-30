@@ -376,3 +376,17 @@ vic/koonya 150-300
 vic/number-sixteen-beach 145-295
 vic/rye-ocean-beach 145-310
 vic/gunnamatta-beach 145-305
+nsw/culburra-beach 35-170
+vic/west-head 35-255
+vic/point-leo-cove 100-245
+vic/point-leo 50-185
+vic/somers 125-270
+vic/balnarring-beach 80-240
+vic/ricketts-point 170-315
+vic/mordialloc 160-310
+vic/grantville 235-25
+vic/coronet-bay 210-340
+vic/san-remo-back-beach 185-345
+vic/cowes 280-65
+vic/jaycees 260-45
+vic/right-point 260-40
