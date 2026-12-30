@@ -12,12 +12,13 @@ function mix(k){k=Math.min(k,SCALE.at(-1)[0]);const i=Math.max(1,SCALE.findIndex
 const windCol=k=>'rgb('+mix(k).join()+')';
 // Icons are paths in a 24 by 24 box: [path, fill, stroke].
 const RATE={
+  foil:['Foil','#9fe0d6',[['M12 7V17.500','','#10222e'],['M2 6.500C4 4.500 19 4 22 5.500C20 8 5 8.500 2 6.500Z','#9fe0d6','#10222e'],['M4.500 19.500C8 16.500 16 16.500 19.500 19.500C16 18.700 8 18.700 4.500 19.500Z','#10222e','#10222e']]],
   send:['Send it','#1f9a8c',[['M3 11L12 21L21 11M8.5 8.2L12 21L15.500 8.2','','#10222e'],['M2 12C4 2 20 2 22 12C17.500 7.500 6.500 7.500 2 12Z','#1f9a8c','#10222e'],['M10.500 21A1.500 1.500 0 1 0 13.500 21A1.500 1.500 0 1 0 10.500 21Z','#10222e','']]],
   push:['Rapture','#f5792a',[['M3 11L12 21L21 11M8.5 8.2L12 21L15.500 8.2','','#10222e'],['M2 12C4 2 20 2 22 12C17.500 7.500 6.500 7.500 2 12Z','#f5792a','#10222e'],['M10.500 21A1.500 1.500 0 1 0 13.500 21A1.500 1.500 0 1 0 10.500 21Z','#10222e','']]],
   pub:['Pub/offshore','#faebd7',[['M15 11H20V18H15','','#10222e'],['M5 8H15.500V21H5Z','#f3a712','#10222e'],['M8.500 11.500V18M12 11.500V18','','#fff'],['M4 9C2.500 5 6.500 3.500 8 5C9.500 2 13.500 2.500 13.500 4.500C16.500 4 17.500 7 16 9Z','#fff','#10222e']]],
   big:['Meet God','#012a4a',[['M8 9.500L12 21L16 9.500M12 8V21','','#10222e'],['M6.500 10C7.500 3.500 16.500 3.500 17.500 10C15 7.500 9 7.500 6.500 10Z','#012a4a','#10222e'],['M1 13H6M2.500 17H8M18 13H23M16 17H21.500','','#012a4a'],['M10.500 21A1.500 1.500 0 1 0 13.500 21A1.500 1.500 0 1 0 10.500 21Z','#10222e','']]]};
 // pearl needs a marine outline to show on white or pale shading
-const swatch=k=>'background:'+RATE[k][1]+(k=='pub'?';box-shadow:inset 0 0 0 1.5px #012a4a':'');
+const swatch=k=>'background:'+RATE[k][1]+(k=='pub'||k=='foil'?';box-shadow:inset 0 0 0 1.5px #012a4a':'');
 const pic=r=>`<svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${RATE[r][2].map(p=>`<path d="${p[0]}" fill="${p[1]||'none'}" stroke="${p[2]||'none'}"/>`).join('')}</svg>`;
 
 const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>DIR[Math.round(d/22.5)%16];
@@ -83,18 +84,22 @@ function refresh(){if(!on||!F)return Promise.resolve();const me=++turn;return fe
 
 // ---- THE RULES. Knots, and how the wind meets the beach. Change them here. ----
 function angle(b,from){const d=Math.abs((from-b+540)%360-180);return d<30?'onshore':d<60?'cross-onshore':d<120?'cross-shore':d<150?'cross-offshore':'offshore'}
+// Each rating starts at this average wind. Very strong gusts lift a spot to the higher rating.
+const LIMIT={foil:8,send:13,push:25,big:36},GUSTY={foil:99,send:25,push:35,big:45};
 function rate(o,h){
   const w=wind(o,h);if(!w)return null;
   const k=Math.round(w.k),g=Math.round(w.g),i=o.info||{},out=(r,why,name)=>({r,why,w,name});
   if(i.ban)return out('pub','Kiting isn’t allowed here.','No kiting');
-  if(k<10)return out('pub','Only '+k+(k==1?' knot.':' knots.'));
+  if(k<LIMIT.foil)return out('pub','Only '+k+(k==1?' knot':' knots')+(g>=GUSTY.send?', but gusting '+g:'')+'.');
   // our spots use the wind in their guide, with 20 degrees of give each side
   const known=i.dirs&&i.dirs.length,a=!known&&i.sea!=null?angle(i.sea,w.from):'';
   if(known&&!i.dirs.some(([p,q])=>wrap(w.from-p+20,360)<=wrap(q-p,360)+40))return out('pub',`${k} knots from the ${dir(w.from)}, but this spot wants ${i.wind}.`,'Wrong direction');
   if(a=='offshore')return out('pub',k+' knots, but it looks offshore here, so it can blow you out to sea.','Offshore');
   const kn=k+' knots, gusting '+g+'.',note=a?' It looks '+a+' here.':'';
-  if(g<=24)return out('send',kn+(k<13?' Big kite or foil.':'')+note);   // rated on the gusts: Send it to 24,
-  if(g<=34)return out('push',kn+' Go smaller, and know your limits.'+note); // Rapture to 34, Meet God above
+  const lv=['foil','send','push','big'].filter(r=>k>=LIMIT[r]||g>=GUSTY[r]).pop();
+  if(lv=='foil')return out('foil',kn+' Foil, or your biggest kite.'+note);
+  if(lv=='send')return out('send',kn+note);
+  if(lv=='push')return out('push',kn+' Go smaller, and know your limits.'+note);
   return out('big',kn+(k>=45?' That is storm strength. Even experienced riders should think twice.':' Experienced riders on a small kite only.')+note);
 }
 
@@ -199,7 +204,7 @@ const plainGrow=window.grow,plainShrink=window.shrink,byLayer=new Map();
 const size=()=>{const z=map.getZoom();return z<5?3:z<8?4:z<9?5.5:7.5};
 function paint(o,big){
   const t=F&&rate(o,hour),c=t?RATE[t.r][1]:'#c9d3d9',r=size()+(big?3:0),id=c+r+(sel==o);if(o.drawn==id)return;o.drawn=id;
-  o.m.setStyle({radius:sel==o?r+3:r,fillColor:c,fillOpacity:1,opacity:1,color:sel==o?'#10222e':t&&t.r!='pub'?'#fff':'#012a4a',weight:sel==o?3:r<5?1:2});
+  o.m.setStyle({radius:sel==o?r+3:r,fillColor:c,fillOpacity:1,opacity:1,color:sel==o?'#10222e':t&&t.r!='pub'&&t.r!='foil'?'#fff':'#012a4a',weight:sel==o?3:r<5?1:2});
 }
 window.grow=l=>{const o=byLayer.get(l);if(on&&o){paint(o,true);l.bringToFront()}else plainGrow(l)};
 window.shrink=(l,c)=>{const o=byLayer.get(l);if(on&&o)paint(o);else plainShrink(l,c)};
@@ -248,7 +253,7 @@ const css=document.createElement('style');css.textContent=`
 .kw-on .leaflet-bottom{bottom:84px}
 @media(max-width:700px){
 #kw-bar:not(.off){flex-direction:column;align-items:stretch;padding:8px 10px 4px;gap:4px}#kw-btns{justify-content:space-between}#kw-btns button{padding:0 11px;font-size:14px;flex:1}#kw-bar.off #kw-btns button{padding:0 18px}
-#kw-key{bottom:170px;padding:5px 8px}#kw-key .names{gap:9px}.kw-on .leaflet-bottom{bottom:126px}
+#kw-key{bottom:170px;padding:5px 8px}#kw-key .names{gap:8px;font-size:12px}#kw-key i{width:9px;height:9px;margin-right:3px}.kw-on .leaflet-bottom{bottom:126px}
 #kw-card{left:0;right:0;top:auto;bottom:0;width:auto;max-height:62%;border-radius:14px 14px 0 0}#kw-hrs .o{display:none}}
 @media(prefers-reduced-motion:reduce){.kw *{transition:none!important}}`;
 document.head.append(css);
@@ -270,12 +275,12 @@ function show(){
   if(!t)h+='<p>Getting the wind here…</p>';
   else{
     const w=t.w;h+=`<div class="now"><b>${Math.round(w.k)}</b> knots from the ${dir(w.from)}<br><span class="sub">${when(hour)}, gusts ${Math.round(w.g)}</span></div>`;
-    let n=hour+1;while(n<=last&&(rate(o,n)||{}).r!='send')n++;
-    const next=t.r=='send'||i.ban?'':n<=last?(t.r=='pub'?' Try again ':' Easier from ')+when(n)+'.':t.r!='pub'?'':' Nothing better in the next '+last+' hours.';
+    let n=hour+1;const good=t.r=='foil'?['send']:['send','foil'];while(n<=last&&!good.includes((rate(o,n)||{}).r))n++;
+    const next=t.r=='send'||i.ban?'':n<=last?({pub:' Try again ',foil:' More wind from '}[t.r]||' Easier from ')+when(n)+'.':t.r!='pub'?'':' Nothing better in the next '+last+' hours.';
     h+=`<div class="rate">${t.r=='send'?`<img src="${HOME}send.png" alt="Rapture kiteboarder riding">`:pic(t.r)}<div><b>${t.name||(t.r=='pub'?'Pub':RATE[t.r][0])}</b>${esc(t.why+next)}</div></div>`;
     if(i.wind)h+='<dl>'+[['Wind',i.wind],['Tide',i.tide],['Skill',i.skill]].filter(x=>x[1]).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')+'</dl>';
     if(i.warn)h+=`<p class="warn">${esc(i.warn)}</p>`;
-    h+=`<p class="sub">${i.ban||i.dirs&&i.dirs.length?'':'Rated on strength only, so check the wind isn’t offshore. '}It’s a hint, not a safety call.</p>`;
+    h+=`<p class="sub">${i.ban||i.dirs&&i.dirs.length?'':'Rated on strength only, so check the wind isn’t offshore. '}It’s a hint, not a safety call.${o.url?' This is the ECMWF forecast. The Windy forecast in the guide can use a different model, so the numbers may differ a little.':''}</p>`;
     h+='<h3>Next 24 hours, your time</h3><div class="day">';
     for(let k=0;k<=last;k+=3){const q=rate(o,k);h+=`<div class="${Math.abs(k-hour)<1.5?'on':''}">${k?clock(k):'Now'}${q?`<i style="${swatch(q.r)}"></i><b>${Math.round(q.w.k)}</b>`:''}</div>`}
     h+='</div>';
@@ -306,7 +311,7 @@ map.on('click',e=>{
 });
 function key(){
   const top=SCALE[SCALE.length-1][0],pct=k=>(k/top*100).toFixed(1)+'%';
-  $('key').innerHTML='<div class="names">'+['pub','send','push','big'].map(k=>`<span><i style="${swatch(k)}"></i>${RATE[k][0]}</span>`).join('')+'</div>'
+  $('key').innerHTML='<div class="names">'+['pub','foil','send','push','big'].map(k=>`<span><i style="${swatch(k)}"></i>${RATE[k][0]}</span>`).join('')+'</div>'
    +(want.shade?`<div class="bar" style="background:linear-gradient(90deg,${SCALE.map(([k])=>windCol(k)+' '+pct(k)).join()})"></div><div class="ticks">${[0,10,20,30,40,50,60].map(k=>`<span style="left:${pct(k)}">${k}${k==60?'+ kn':''}</span>`).join('')}</div>`:'')
    +(want.iso?'<div class="iso">Lines join equal air pressure. Closer lines, stronger wind.</div>':'');
 }
