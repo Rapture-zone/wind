@@ -1,0 +1,191 @@
+"""Turns the free ECMWF forecast into small files that the kite map can read.
+
+Runs on GitHub every 3 hours (see .github/workflows/wind.yml). ECMWF issues a new
+forecast 4 times a day, so a run that finds nothing new stops straight away.
+
+Output, in site/:
+  manifest.json            which forecast this is, and the times it covers
+  wind.js, spotinfo.json   copied from static/ (the overlay, and the wind each guide asks for)
+  preview/                 a copy of the live map with the wind on it
+  <run>/<n>/spots.bin      wind at each kite spot (n counts through the times)
+  <run>/<n>/0_0_0.bin      the whole world, a point each 1 degree
+  <run>/<n>/1_<y>_<x>.bin  a point each 0.3 degrees, tiles of 60 degrees
+  <run>/<n>/2_<y>_<x>.bin  a point each 0.1 degrees, tiles of 20 degrees
+  <run>/<n>/p.bin          sea level pressure, a point each 1 degree
+"""
+import datetime as dt, gzip, json, os, pathlib, re, shutil, sys, tempfile, urllib.request
+import numpy as np
+from scipy.ndimage import uniform_filter
+
+SITE = "https://rapture-zone.github.io/wind/"
+LIVE = "https://raw.githubusercontent.com/Rapture-zone/Rapture-Kite-Spots/main/"
+MAP = "https://map.kitingspots.com/"
+OUT = pathlib.Path("site")
+PARAMS = ["10u", "10v", "10fg", "msl"]
+STEP, AHEAD = 3, 45      # hours between times, and hours kept past now
+UNIT = 0.4               # metres a second for each count, for wind and gusts
+NX, NY = 3600, 1801      # 0.1 degree grid: 180W to 179.9E, 90N to 90S
+UTC = dt.timezone.utc
+
+
+def pick(now, run):
+    """Forecast steps from just before now to AHEAD hours after it."""
+    age = (now - run).total_seconds() / 3600
+    first = max(STEP, int(age // STEP) * STEP)   # gusts start at the first step, not at 0
+    return list(range(first, int((age + AHEAD) // STEP) * STEP + 1, STEP))
+
+
+def find(now):
+    """The newest forecast that is ready, 9 km first, then 25 km, trying each mirror."""
+    from ecmwf.opendata import Client
+    problems = []
+    for resol in ("0p1", "0p25"):
+        for source in ("ecmwf", "aws", "google"):
+            try:
+                c = Client(source=source, model="ifs", resol=resol)
+                run = c.latest(type="fc", levtype="sfc", step=66, param=PARAMS).replace(tzinfo=UTC)
+                if (now - run).total_seconds() > 20 * 3600:
+                    raise RuntimeError(f"newest forecast is old: {run}")
+                return c, run, resol
+            except Exception as e:
+                problems.append(f"{resol} {source}: {e}")
+                print("skipped", problems[-1])
+    sys.exit("No forecast could be found:\n" + "\n".join(problems))
+
+
+def published():
+    try:
+        with urllib.request.urlopen(SITE + "manifest.json", timeout=30) as r:
+            return json.load(r)
+    except Exception as e:
+        print("nothing published yet:", e)
+        return {}
+
+
+def read(path):
+    """GRIB messages as {name: grid}, on the 0.1 degree grid with 180W first and north at the top."""
+    import eccodes as ec
+    out = {}
+    with open(path, "rb") as f:
+        while (m := ec.codes_grib_new_from_file(f)) is not None:
+            nx, ny = ec.codes_get(m, "Ni"), ec.codes_get(m, "Nj")
+            a = ec.codes_get_values(m).reshape(ny, nx).astype("f4")
+            if ec.codes_get(m, "jScansPositively"):
+                a = a[::-1]
+            west = ec.codes_get(m, "longitudeOfFirstGridPointInDegrees")
+            a = np.roll(a, round(((west + 180) % 360) / (360 / nx)), axis=1)
+            name = ec.codes_get(m, "shortName")
+            out["10fg" if name.startswith("10fg") else name] = finer(a)
+            ec.codes_release(m)
+    return out
+
+
+def finer(a):
+    if a.shape == (NY, NX):
+        return a
+    ny, nx = a.shape
+    y, x = np.arange(NY) * (ny - 1) / (NY - 1), np.arange(NX) * nx / NX
+    j, i = np.minimum(y.astype(int), ny - 2), x.astype(int)
+    b, c = (y - j)[:, None].astype("f4"), (x - i)[None].astype("f4")
+    k = (i + 1) % nx
+    return (a[j][:, i] * (1 - c) + a[j][:, k] * c) * (1 - b) + (a[j + 1][:, i] * (1 - c) + a[j + 1][:, k] * c) * b
+
+
+def coarser(a, n):
+    return uniform_filter(a, n if n % 2 else n + 1, mode=("nearest", "wrap"))[::n, ::n]
+
+
+def pack(planes, dtype="u1"):
+    """Store the change from one point to the next, which squashes far better."""
+    raw = b"".join(np.diff(p.astype(dtype), axis=1, prepend=np.zeros((p.shape[0], 1), dtype)).tobytes() for p in planes)
+    return gzip.compress(raw, 9, mtime=0)
+
+
+def counts(u, v, g):
+    c = lambda a: np.clip(np.round(a / UNIT) + 128, 0, 255)
+    return [c(u), c(v), np.clip(np.round(g / UNIT), 0, 255)]
+
+
+def tiles(folder, level, grids, size=200):
+    grids = [np.concatenate([g, g[:, :1]], axis=1) for g in grids]
+    ny, nx = grids[0].shape
+    for y in range((ny - 1) // size):
+        for x in range((nx - 1) // size):
+            part = [g[y * size:y * size + size + 1, x * size:x * size + size + 1] for g in grids]
+            (folder / f"{level}_{y}_{x}.bin").write_bytes(pack(counts(*part)))
+
+
+def at(a, lat, lon):
+    y, x = (90 - lat) * 10, ((lon + 180) % 360) * 10
+    j, i = np.minimum(y.astype(int), NY - 2), x.astype(int) % NX
+    b, c, k = y - y.astype(int), x - x.astype(int), (i + 1) % NX
+    return (a[j, i] * (1 - c) + a[j, k] * c) * (1 - b) + (a[j + 1, i] * (1 - c) + a[j + 1, k] * c) * b
+
+
+def write_step(folder, f, lat, lon):
+    folder.mkdir(parents=True, exist_ok=True)
+    wind = [f["10u"], f["10v"], f["10fg"]]
+    tiles(folder, 2, wind)
+    tiles(folder, 1, [coarser(a, 3) for a in wind])
+    world = [coarser(a, 10) for a in wind]
+    (folder / "0_0_0.bin").write_bytes(pack(counts(*[np.concatenate([a, a[:, :1]], axis=1) for a in world])))
+    p = coarser(f["msl"], 10) / 10                       # tenths of a hectopascal
+    (folder / "p.bin").write_bytes(pack([np.concatenate([p, p[:, :1]], axis=1).round()], "<u2"))
+    (folder / "spots.bin").write_bytes(pack([c.reshape(1, -1) for c in counts(*[at(a, lat, lon) for a in wind])]))
+
+
+def live(path):
+    with urllib.request.urlopen(LIVE + path, timeout=60) as r:
+        return r.read().decode("utf-8-sig")
+
+
+def spots():
+    s = live("data/spotsspota_all_1.js")
+    return json.loads(s[s.index("{"):s.rindex("}") + 1])["features"]
+
+
+def preview():
+    """A copy of the live map with the wind on it, for trying changes out."""
+    s = live("index.html")
+    s = re.sub(r'(src|href)="((?:js|css|data)/)', rf'\1="{MAP}\2', s)
+    s = s.replace("map.setMaxBounds(AU_BOUNDS.pad(0.15));", "")
+    s = s.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
+    if "wind.js" not in s:
+        s = s.replace("</body>", '<script src="../wind.js"></script>\n</body>')
+    (OUT / "preview").mkdir(parents=True, exist_ok=True)
+    (OUT / "preview/index.html").write_text(s)
+
+
+def main():
+    now = dt.datetime.now(UTC)
+    client, run, resol = find(now)
+    name = run.strftime("%Y%m%d%H")
+    old = published()
+    if old.get("run") == name and old.get("resol") == resol and os.environ.get("FORCE") != "true":
+        print("already up to date:", name)
+        return
+    steps = pick(now, run)
+    print(f"building {name} at {resol}, hours {steps[0]} to {steps[-1]}")
+    pts = spots()
+    lon, lat = np.array([p["geometry"]["coordinates"][:2] for p in pts]).T
+    for n, step in enumerate(steps):
+        with tempfile.TemporaryDirectory() as t:
+            path = os.path.join(t, "f.grib2")
+            client.retrieve(date=run.strftime("%Y%m%d"), time=run.hour, type="fc", levtype="sfc",
+                            step=step, param=PARAMS, target=path)
+            f = read(path)
+        missing = set(PARAMS) - set(f)
+        if missing:
+            sys.exit(f"hour {step} has no {missing}")
+        write_step(OUT / name / str(n), f, lat, lon)
+        print("done hour", step)
+    shutil.copytree("static", OUT, dirs_exist_ok=True)
+    preview()
+    (OUT / "manifest.json").write_text(json.dumps({
+        "run": name, "resol": resol, "made": int(now.timestamp()), "unit": UNIT, "every": STEP,
+        "times": [int((run + dt.timedelta(hours=s)).timestamp()) for s in steps],
+        "spots": [str(p["properties"]["fid"]) for p in pts]}, separators=(",", ":")))
+
+
+if __name__ == "__main__":
+    main()

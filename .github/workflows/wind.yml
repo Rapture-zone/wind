@@ -1,0 +1,39 @@
+name: Wind forecast
+on:
+  schedule:
+    - cron: "23 */3 * * *"   # every 3 hours
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: wind
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python build.py
+        env:
+          FORCE: ${{ github.event_name != 'schedule' }}
+      - id: new
+        run: if [ -f site/manifest.json ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.new.outputs.yes
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - if: steps.new.outputs.yes
+        id: deploy
+        uses: actions/deploy-pages@v4
