@@ -299,7 +299,6 @@ nsw/callala-beach 90-230
 nsw/callala-bay 85-205
 nsw/currarong 320-70
 nsw/kinghorne-point 10-155
-nsw/culburra-beach 200-0
 nsw/crookhaven-beach 35-165
 nsw/shoalhaven-heads 20-175
 nsw/gerroa 110-240
