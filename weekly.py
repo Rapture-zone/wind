@@ -1,13 +1,14 @@
 """Friday evening round-up. Adds the week to LOG.md, and writes summary.md for the email.
 
 The email is GitHub's own: .github/workflows/weekly.yml posts summary.md as a comment on the
-"Weekly wind report" issue, and GitHub emails everyone who watches this repo.
+"Weekly wind report" issue, and GitHub emails the account tagged in it.
 """
 import datetime as dt, json, pathlib, time, urllib.request
 
 SITE = "https://rapture-zone.github.io/wind/"
 SLOTS = [(2, 45), (3, 45), (9, 50), (10, 50), (14, 45), (15, 45), (21, 50), (22, 50)]  # UTC, as in wind.yml
 QLD = dt.timezone(dt.timedelta(hours=10))
+TELL = "@Rapture-zone"  # the GitHub account to email
 LATE = 2 * 3600        # GitHub gets 2 hours to be late
 
 
@@ -77,10 +78,13 @@ def main():
     verdict, lines, full = report(rows, now)
     title = "Week to " + when(now, "%A %d %B %Y")
     bullets = "\n".join("- " + x for x in lines)
-    pathlib.Path("summary.md").write_text(f"**{verdict}**\n\n{title}\n\n{bullets}\n\nEvery check: {SITE}log/\n")
+    pathlib.Path("summary.md").write_text(f"**{verdict}**\n\n{title}\n\n{bullets}\n\nEvery check: {SITE}log/\n\n{TELL}\n")
     log = pathlib.Path("LOG.md")
     head = "# Wind update log\n\nOne entry a week, newest first. Times are Queensland time.\n"
     past = log.read_text()[len(head):] if log.exists() else ""
+    if past.startswith(f"\n## {title}\n"):       # run again on the same day: replace that entry
+        end = past.find("\n## ", 5)
+        past = past[end:] if end > 0 else ""
     log.write_text(f"{head}\n## {title}\n\n**{verdict}**\n\n{bullets}\n\nEvery check:\n\n" + "\n".join("- " + x for x in full) + "\n" + past)
     print(pathlib.Path("summary.md").read_text())
 
