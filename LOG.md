@@ -1,6 +1,6 @@
 # Wind update log
 
-One entry a week, newest first. Times are Queensland time.
+One entry a week, newest first. Times are Perth time.
 
 ## Week to Wednesday 30 December 2026
 

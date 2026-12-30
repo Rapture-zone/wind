@@ -7,13 +7,13 @@ import datetime as dt, json, pathlib, time, urllib.request
 
 SITE = "https://rapture-zone.github.io/wind/"
 SLOTS = [(2, 45), (3, 45), (9, 50), (10, 50), (14, 45), (15, 45), (21, 50), (22, 50)]  # UTC, as in wind.yml
-QLD = dt.timezone(dt.timedelta(hours=10))
+PERTH = dt.timezone(dt.timedelta(hours=8))
 TELL = "@Rapture-zone"  # the GitHub account to email
 LATE = 2 * 3600        # GitHub gets 2 hours to be late
 
 
 def when(t, f="%a %d %b, %I:%M%p"):
-    return dt.datetime.fromtimestamp(t, QLD).strftime(f).replace(" 0", " ").replace("AM", "am").replace("PM", "pm")
+    return dt.datetime.fromtimestamp(t, PERTH).strftime(f).replace(" 0", " ").replace("AM", "am").replace("PM", "pm")
 
 
 def missed(rows, start, now):
@@ -80,7 +80,7 @@ def main():
     bullets = "\n".join("- " + x for x in lines)
     pathlib.Path("summary.md").write_text(f"**{verdict}**\n\n{title}\n\n{bullets}\n\nEvery check: {SITE}log/\n\n{TELL}\n")
     log = pathlib.Path("LOG.md")
-    head = "# Wind update log\n\nOne entry a week, newest first. Times are Queensland time.\n"
+    head = "# Wind update log\n\nOne entry a week, newest first. Times are Perth time.\n"
     past = log.read_text()[len(head):] if log.exists() else ""
     if past.startswith(f"\n## {title}\n"):       # run again on the same day: replace that entry
         end = past.find("\n## ", 5)
