@@ -34,13 +34,14 @@ dialog{border:0;border-radius:14px;padding:18px;max-width:420px;width:calc(100% 
 const $=i=>document.getElementById(i),KEY='kite-wind-check',wrap=a=>((a%360)+360)%360,R=Math.PI/180;
 const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>DIR[Math.round(wrap(d)/22.5)%16];
 const STATE={wa:'Western Australia',nt:'Northern Territory',sa:'South Australia',qld:'Queensland',nsw:'New South Wales',vic:'Victoria',tas:'Tasmania'};
-let S=[],done={},order=[],at=0,a=0,b=180,any=false,pin=false,moved=false;
+let zoom=11,S=[],done={},order=[],at=0,a=0,b=180,any=false,pin=false,moved=false;
 try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(done));return true}catch(e){$('count').textContent='This browser won’t save your answers. Use Send before you close the page.';return false}};
 const map=L.map('map',{zoomControl:false,dragging:false,touchZoom:'center',scrollWheelZoom:'center',doubleClickZoom:'center',keyboard:false,maxZoom:18,minZoom:9});
 L.control.zoom({position:'topleft'}).addTo(map);
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 const photo=L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxZoom:18,maxNativeZoom:14,attribution:'EOxCloudless <a href="https://cloudless.eox.at">cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)'});
+map.on('zoomend',()=>{if(map.getZoom())zoom=map.getZoom()});
 $('view').onclick=()=>{const p=map.hasLayer(photo);map.removeLayer(p?photo:osm);(p?osm:photo).addTo(map);$('view').textContent=p?'Photo':'Map'};
 const dot=L.circleMarker([0,0],{radius:7,color:'#fff',weight:2,fillColor:'#012a4a',fillOpacity:1,interactive:false});
 // ---- the ring ----
@@ -74,7 +75,7 @@ function show(){
   const s=S[order[at]];if(!s){$('name').textContent='All done here';$('says').textContent='Pick another list, or press Send.';$('guide').textContent=$('why').textContent='';$('ring').innerHTML='';return count()}
   const v=done[s[0]];pin=!!(v&&v.pin);any=!!(v&&v.any);moved=false;
   if(v&&!v.any){a=v.a;b=v.b}else{a=snap(s[5]-90);b=snap(s[5]+90)}
-  map.setView([s[3],s[4]],15,{animate:false});dot.setLatLng([s[3],s[4]]).addTo(map);
+  map.setView([s[3],s[4]],zoom,{animate:false});dot.setLatLng([s[3],s[4]]).addTo(map);
   $('name').textContent=s[1]+', '+s[2].toUpperCase()+(v?' ✓':'');$('guide').textContent='Orange line, the guide: '+(s[6]||'nothing listed');
   $('why').textContent=s[8].length&&!v?'Look closer: '+s[8].join(', and ')+'.':'';draw();count()}
 function count(){const n=S.filter(s=>done[s[0]]).length,here=order.filter(i=>done[S[i][0]]).length;$('count').textContent=`${n} of ${S.length} set`+(order.length<S.length?`, ${here} of ${order.length} in this list`:'');$('prog').firstChild.style.width=n/S.length*100+'%'}
@@ -90,11 +91,13 @@ const pack=()=>'KITE WINDS\n'+S.filter(s=>done[s[0]]).map(s=>{const v=done[s[0]]
 $('send').onclick=()=>{const n=Object.keys(done).length;$('outn').textContent=n?`${n} spots set so far. Copy this and paste it to Claude.`:'Nothing set yet.';$('text').value=n?pack():'';$('msg').textContent='';$('share').hidden=!navigator.share;$('out').showModal()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').value)}catch(e){$('text').select();document.execCommand('copy')}$('msg').textContent='Copied.'};
 $('share').onclick=()=>navigator.share({text:$('text').value}).catch(()=>{});$('close').onclick=()=>$('out').close();
-$('load').onchange=e=>{let n=0;const ok=new Set(S.map(s=>s[0]));for(const m of e.target.value.matchAll(/([a-z]+\/[a-z0-9-]+) (any|(\d+)-(\d+))( pin)?/g)){const g=m[1]+'/';if(!ok.has(g))continue;done[g]=m[2]=='any'?{any:1}:{a:wrap(+m[3]),b:wrap(+m[4])};if(m[5])done[g].pin=1;n++}keep();$('msg').textContent=n+' spots loaded.';e.target.value='';show()};
+const unpack=t=>{const ok=new Set(S.map(s=>s[0])),o={};for(const m of t.matchAll(/([a-z]+\/[a-z0-9-]+) (any|(\d+)-(\d+))( pin)?/g)){const g=m[1]+'/';if(!ok.has(g))continue;o[g]=m[2]=='any'?{any:1}:{a:wrap(+m[3]),b:wrap(+m[4])};if(m[5])o[g].pin=1}return o};
+$('load').onchange=e=>{const got=unpack(e.target.value),n=Object.keys(got).length;Object.assign(done,got);keep();$('msg').textContent=n+' spots loaded.';e.target.value='';show()};
 $('ok').onclick=()=>{$('help').close();try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
 // the panel below grows and shrinks with its text, so keep the spot in the middle of the ring
 new ResizeObserver(()=>{map.invalidateSize({pan:false});const s=S[order[at]];if(s){map.setView([s[3],s[4]],map.getZoom(),{animate:false});draw()}}).observe($('stage'));
-fetch('spots.json').then(r=>r.json()).then(d=>{S=d;
+Promise.all([fetch('spots.json').then(r=>r.json()),fetch('answers.txt?'+Date.now()).then(r=>r.ok?r.text():'').catch(()=>'')]).then(([d,t])=>{S=d;done={...unpack(t),...done}; // what is on this device wins over what was sent before
+
   const n=k=>S.filter(s=>s[2]==k).length;$('list').innerHTML=`<option value="all">All ${S.length} spots</option><option value="look">Look closer first (${S.filter(s=>s[8].length).length})</option><option value="todo">Not set yet</option>`+Object.keys(STATE).map(k=>`<option value="${k}">${STATE[k]} (${n(k)})</option>`).join('');
   $('names').innerHTML=S.map(s=>`<option value="${s[1].replace(/&/g,'&amp;').replace(/"/g,'&quot;')}, ${s[2].toUpperCase()}">`).join('');
   pickList('all');let seen;try{seen=localStorage.getItem(KEY+'-seen')}catch(e){}if(!seen)$('help').showModal()}).catch(()=>{$('name').textContent='The spots did not load. Reload the page to try again.'});

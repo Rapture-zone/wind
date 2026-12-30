@@ -1,0 +1,13 @@
+KITE WINDS
+wa/14-mile-beach 150-340
+wa/7-mile-beach 155-5
+wa/9-mile-beach 150-315
+wa/applecross 185-350
+wa/arrowsmith 200-5
+wa/augusta 60-205
+wa/avalon-beach 220-25
+wa/brown-inlet 15-100
+wa/bundegi-beach 55-210
+wa/cape-range 200-15
+wa/cervantes 150-355
+wa/city-beach 185-5

@@ -93,6 +93,11 @@ function rate(o,h){
   const k=Math.round(w.k),g=Math.round(w.g),i=o.info||{},out=(r,why,name)=>({r,why,w,name});
   if(i.ban)return out('pub','Kiting isn’t allowed here.','No kiting');
   if(k<LIMIT.foil)return out('pub','Only '+k+(k==1?' knot':' knots')+(g>=GUSTY.send?', but gusting '+g:'')+'.');
+  // Winds set by hand on the check page beat everything else.
+  if(i.set){
+    const[p,q]=i.set,all=q-p>=360;if(!all&&wrap(w.from-p,360)>wrap(q-p-.01,360)+.01)return out('pub',`${k} knots from the ${dir(w.from)}, but this spot works from ${i.wind}.`,'Wrong direction');
+    i.dirs=[all?[0,359]:i.set];i.sea=null;
+  }
   // The beach comes first: any wind along it or onto it is rated on strength, in the guide or not.
   // Offshore wind only counts where the guide itself lists it. A spot with no facing goes by its guide.
   const known=i.dirs&&i.dirs.length,within=give=>known&&i.dirs.some(([p,q])=>wrap(w.from-p+give,360)<=wrap(q-p,360)+2*give);

@@ -183,11 +183,27 @@ def preview():
     (OUT / "preview/index.html").write_text(s)
 
 
+def set_winds():
+    """Put the winds set by hand (static/check/answers.txt) into spotinfo.json."""
+    name = lambda d: ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"][round(d / 22.5) % 16]
+    info, n = json.loads((OUT / "spotinfo.json").read_text()), 0
+    for g, what in re.findall(r"^(\S+) (any|\d+-\d+)", (OUT / "check/answers.txt").read_text(), re.M):
+        if g + "/" not in info:
+            print("no such spot:", g)
+            continue
+        a, b = (0, 360) if what == "any" else map(int, what.split("-"))
+        info[g + "/"].update(set=[a, b], wind="any direction" if what == "any" else f"{name(a)} round to {name(b)}")
+        n += 1
+    (OUT / "spotinfo.json").write_text(json.dumps(info, ensure_ascii=False, separators=(",", ":")))
+    print(n, "spots have their wind set by hand")
+
+
 def put_together(kept, now):
     """Fill site/ from the forecast in data/, plus everything in static/."""
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(KEEP / kept["run"], OUT / kept["run"])
     shutil.copytree("static", OUT, dirs_exist_ok=True)
+    set_winds()
     preview()
     (OUT / "manifest.json").write_text(json.dumps({
         "run": kept["run"], "resol": kept["resol"], "made": int(now.timestamp()), "unit": UNIT, "every": STEP,
