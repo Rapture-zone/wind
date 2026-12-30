@@ -1,0 +1,39 @@
+name: Weekly wind report
+on:
+  schedule:
+    - cron: "15 9 * * 5"   # Friday 7:15pm in Queensland
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [weekly.py, .github/workflows/weekly.yml]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: weekly
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 weekly.py
+      - name: Save the week to LOG.md
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add LOG.md
+          git commit -m "Add this week's wind log"
+          git pull --rebase origin main
+          git push
+      - name: Post the summary, which GitHub emails out
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          n=$(gh issue list --state all --limit 200 --json number,title -q '[.[] | select(.title == "Weekly wind report")][0].number // empty')
+          if [ -z "$n" ]; then
+            gh issue create --title "Weekly wind report" --body-file summary.md
+          else
+            gh issue comment "$n" --body-file summary.md
+          fi
