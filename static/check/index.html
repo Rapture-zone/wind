@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Set the wind for each spot</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;height:100dvh;background:#faebd7;color:#012a4a;color-scheme:light;font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border-radius:22px;border:1.5px solid #7fa5ba;background:#fff;padding:0 14px}
+:focus-visible{outline:3px solid #ffa75d;outline-offset:2px}
+header{display:flex;gap:8px;padding:8px 10px;align-items:center}header select,header input{height:44px;border:1.5px solid #7fa5ba;border-radius:10px;background:#fff;padding:0 10px;min-width:0;flex:1}
+#stage{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0;background:#cfe0e6}
+#ring{position:absolute;inset:0;width:100%;height:100%;z-index:500;pointer-events:none;touch-action:none;user-select:none}
+#ring .h{pointer-events:auto;cursor:grab;touch-action:none}#ring text{font:700 14px "Avenir Next","Segoe UI",system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#012a4a;stroke:#fff;stroke-width:4px;paint-order:stroke}
+#view{position:absolute;right:10px;top:10px;z-index:600}
+.leaflet-control-attribution{font-size:11px}
+#foot{background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -1px 8px #0b3a5533}
+h1{font-size:20px;line-height:1.2;margin:0;overflow-wrap:anywhere}#says{font-weight:600;margin:4px 0 0}.sub{margin:2px 0 0;font-size:14px;color:#47606f}#why{color:#a5301f}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1;padding:0 8px}#save{flex:2;background:#ffa75d;border-color:#ffa75d;font-weight:700}
+.row button[aria-pressed=true]{background:#012a4a;border-color:#012a4a;color:#fff}
+#prog{height:6px;border-radius:3px;background:#e6dccd;margin-top:8px;overflow:hidden}#prog i{display:block;height:100%;background:#1f9a8c}
+dialog{border:0;border-radius:14px;padding:18px;max-width:420px;width:calc(100% - 32px);color:#012a4a}dialog::backdrop{background:#012a4a99}dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:0 0 10px}dialog textarea{width:100%;height:90px;font:13px monospace}
+@media(min-width:800px){#foot{padding:12px 20px}.row{max-width:640px}}
+</style></head><body>
+<header><select id="list" aria-label="Which spots to show"></select><input id="find" list="names" placeholder="Find a spot" aria-label="Find a spot"><datalist id="names"></datalist><button id="send">Send</button></header>
+<div id="stage"><div id="map"></div><svg id="ring" aria-label="Winds that work"></svg><button id="view">Photo</button></div>
+<div id="foot"><h1 id="name"></h1><p id="says" aria-live="polite"></p><p class="sub" id="guide"></p><p class="sub" id="why"></p>
+<div class="row"><button id="any" aria-pressed="false">Any direction</button><button id="pin" aria-pressed="false">Pin is wrong</button></div>
+<div class="row"><button id="back">Back</button><button id="skip">Skip</button><button id="save">Save and next</button></div>
+<div id="prog"><i></i></div><p class="sub" id="count"></p></div>
+<dialog id="help"><h2>Set the winds that work</h2><p>The green part of the ring is where the wind can come <b>from</b> and still be good. The little arrows show it blowing.</p><p>Drag the two orange handles to the first and last wind that works. Drag the green part to turn the whole lot.</p><p>I’ve set a starting guess, so if it already looks right, just press <b>Save and next</b>.</p><p>It saves on this phone or computer only. Press <b>Send</b> when you’ve done a batch, and paste it to Claude.</p><button id="ok">Got it</button></dialog>
+<dialog id="out"><h2>Send your answers</h2><p id="outn"></p><textarea id="text" readonly></textarea><div class="row"><button id="copy">Copy</button><button id="share">Share</button><button id="close">Close</button></div><p class="sub" id="msg" aria-live="polite"></p><p class="sub"><label>Lost your answers, or on another device? Paste them here: <input id="load" style="width:100%;height:44px"></label></p></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),KEY='kite-wind-check',wrap=a=>((a%360)+360)%360,R=Math.PI/180;
+const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>DIR[Math.round(wrap(d)/22.5)%16];
+const STATE={wa:'Western Australia',nt:'Northern Territory',sa:'South Australia',qld:'Queensland',nsw:'New South Wales',vic:'Victoria',tas:'Tasmania'};
+let S=[],done={},order=[],at=0,a=0,b=180,any=false,pin=false,moved=false;
+try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(done));return true}catch(e){$('count').textContent='This browser won’t save your answers. Use Send before you close the page.';return false}};
+const map=L.map('map',{zoomControl:false,dragging:false,touchZoom:'center',scrollWheelZoom:'center',doubleClickZoom:'center',keyboard:false,maxZoom:18,minZoom:9});
+L.control.zoom({position:'topleft'}).addTo(map);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const photo=L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxZoom:18,maxNativeZoom:14,attribution:'EOxCloudless <a href="https://cloudless.eox.at">cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)'});
+$('view').onclick=()=>{const p=map.hasLayer(photo);map.removeLayer(p?photo:osm);(p?osm:photo).addTo(map);$('view').textContent=p?'Photo':'Map'};
+const dot=L.circleMarker([0,0],{radius:7,color:'#fff',weight:2,fillColor:'#012a4a',fillOpacity:1,interactive:false});
+// ---- the ring ----
+const span=()=>any?360:wrap(b-a)||360;
+let cx=0,cy=0,r=100;
+const pt=(d,q)=>[cx+q*Math.sin(d*R),cy-q*Math.cos(d*R)];
+function band(from,len,r1,r2){
+  if(len>=359.9)return`M${pt(0,r2)}A${r2},${r2} 0 1 1 ${pt(180,r2)}A${r2},${r2} 0 1 1 ${pt(0,r2)}ZM${pt(0,r1)}A${r1},${r1} 0 1 0 ${pt(180,r1)}A${r1},${r1} 0 1 0 ${pt(0,r1)}Z`;
+  const g=len>180?1:0;return`M${pt(from,r2)}A${r2},${r2} 0 ${g} 1 ${pt(from+len,r2)}L${pt(from+len,r1)}A${r1},${r1} 0 ${g} 0 ${pt(from,r1)}Z`}
+function draw(){
+  const w=$('stage').clientWidth,h=$('stage').clientHeight;cx=w/2;cy=h/2;r=Math.max(70,Math.min(w,h)/2-46);const n=span(),s=S[order[at]];if(!s)return;
+  let x=`<path d="${band(0,360,r-11,r+11)}" fill="#a5301f" fill-opacity=".28" fill-rule="evenodd"/><path class="h" data-h="turn" d="${band(a,n,r-13,r+13)}" fill="#1f9a8c" fill-opacity=".9" fill-rule="evenodd"/>`;
+  if(!any)x+=`<path d="M${cx},${cy}L${pt(a,r)}A${r},${r} 0 ${n>180?1:0} 1 ${pt(a+n,r)}Z" fill="#1f9a8c" fill-opacity=".13"/>`;
+  for(const[p,q]of s[7])x+=`<path d="${band(p-2,wrap(q-p)+4,r+16,r+21)}" fill="#f75c03"/>`; // the wind in the guide
+  for(let d=0,k=Math.max(3,Math.round(n/30));d<k;d++){const g=a+n*(d+.5)/k,[x1,y1]=pt(g,r-22),[x2,y2]=pt(g,r-50),[x3,y3]=pt(g-7,r-42),[x4,y4]=pt(g+7,r-42);x+=`<path d="M${x1},${y1}L${x2},${y2}M${x3},${y3}L${x2},${y2}L${x4},${y4}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M${x1},${y1}L${x2},${y2}M${x3},${y3}L${x2},${y2}L${x4},${y4}" fill="none" stroke="#12705f" stroke-width="3" stroke-linecap="round"/>`}
+  ['N','E','S','W'].forEach((c,i)=>{const[X,Y]=pt(i*90,r+34);x+=`<text x="${X}" y="${Y}">${c}</text>`});
+  if(!any)for(const[k,d,t]of[['a',a,'First wind that works'],['b',b,'Last wind that works']]){const[X,Y]=pt(d,r);x+=`<g class="h" data-h="${k}" tabindex="0" role="slider" aria-label="${t}" aria-valuemin="0" aria-valuemax="355" aria-valuenow="${d}" aria-valuetext="${dir(d)}"><circle cx="${X}" cy="${Y}" r="27" fill="transparent"/><circle cx="${X}" cy="${Y}" r="17" fill="#ffa75d" stroke="#012a4a" stroke-width="3"/></g>`}
+  const f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.h;$('ring').innerHTML=x;if(f&&f!='turn'){const e=$('ring').querySelector(`[data-h=${f}]`);if(e)e.focus()}
+  $('says').textContent=any?'Works in any direction':`Works from ${dir(a)} round to ${dir(b)} (${a}° to ${b}°)`;
+  $('any').setAttribute('aria-pressed',any);$('pin').setAttribute('aria-pressed',pin)}
+const snap=d=>wrap(Math.round(d/5)*5),MIN=10;
+function setEnd(k,d){d=snap(d);if(k=='a'){if(wrap(b-d)>=MIN)a=d}else if(wrap(d-a)>=MIN)b=d;moved=true;draw()}
+let grab=null;
+const ang=e=>{const q=$('stage').getBoundingClientRect();return wrap(Math.atan2(e.clientX-q.left-cx,cy-(e.clientY-q.top))/R)};
+$('ring').addEventListener('pointerdown',e=>{const h=e.target.closest('.h');if(!h)return;e.preventDefault();grab={k:h.dataset.h,d:ang(e),a,b,off:h.dataset.h=='turn'?0:wrap((h.dataset.h=='a'?a:b)-ang(e))};if(any)grab=null});
+addEventListener('pointermove',e=>{if(!grab)return;e.preventDefault();const d=ang(e);if(grab.k=='turn'){const t=Math.round((d-grab.d)/5)*5;a=wrap(grab.a+t);b=wrap(grab.b+t);moved=true;draw()}else setEnd(grab.k,d+grab.off)},{passive:false});
+for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{grab=null});
+$('ring').addEventListener('keydown',e=>{const k=e.target.dataset&&e.target.dataset.h,s={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(!s||!k)return;e.preventDefault();setEnd(k,(k=='a'?a:b)+s)});
+// ---- going through the spots ----
+function show(){
+  const s=S[order[at]];if(!s){$('name').textContent='All done here';$('says').textContent='Pick another list, or press Send.';$('guide').textContent=$('why').textContent='';$('ring').innerHTML='';return count()}
+  const v=done[s[0]];pin=!!(v&&v.pin);any=!!(v&&v.any);moved=false;
+  if(v&&!v.any){a=v.a;b=v.b}else{a=snap(s[5]-90);b=snap(s[5]+90)}
+  map.setView([s[3],s[4]],15,{animate:false});dot.setLatLng([s[3],s[4]]).addTo(map);
+  $('name').textContent=s[1]+', '+s[2].toUpperCase()+(v?' ✓':'');$('guide').textContent='Orange line, the guide: '+(s[6]||'nothing listed');
+  $('why').textContent=s[8].length&&!v?'Look closer: '+s[8].join(', and ')+'.':'';draw();count()}
+function count(){const n=S.filter(s=>done[s[0]]).length,here=order.filter(i=>done[S[i][0]]).length;$('count').textContent=`${n} of ${S.length} set`+(order.length<S.length?`, ${here} of ${order.length} in this list`:'');$('prog').firstChild.style.width=n/S.length*100+'%'}
+function pickList(k){const i=S.map((_,i)=>i),o=k=='all'?i:k=='look'?i.filter(i=>S[i][8].length):k=='todo'?i.filter(i=>!done[S[i][0]]):i.filter(i=>S[i][2]==k);order=o;at=0;const f=o.findIndex(i=>!done[S[i][0]]);if(f>0)at=f;show()}
+function next(){let i=at+1;while(i<order.length&&done[S[order[i]][0]])i++;at=i<order.length?i:Math.max(0,order.findIndex(i=>!done[S[i][0]]));if(order.every(i=>done[S[i][0]]))at=order.length;show()}
+$('save').onclick=()=>{const s=S[order[at]];if(!s)return;done[s[0]]=any?{any:1}:{a,b};if(pin)done[s[0]].pin=1;if(keep())next()};
+$('skip').onclick=()=>{if(at<order.length-1){at++;show()}};$('back').onclick=()=>{if(at>0){at--;show()}};
+$('any').onclick=()=>{any=!any;draw()};$('pin').onclick=()=>{pin=!pin;draw()};
+$('list').onchange=e=>pickList(e.target.value);
+$('find').onchange=e=>{const i=S.findIndex(s=>s[1]+', '+s[2].toUpperCase()==e.target.value);if(i<0)return;if(!order.includes(i)){order=S.map((_,i)=>i);$('list').value='all'}at=order.indexOf(i);e.target.value='';e.target.blur();show()};
+// ---- sending the answers ----
+const pack=()=>'KITE WINDS\n'+S.filter(s=>done[s[0]]).map(s=>{const v=done[s[0]];return s[0].replace(/\/$/,'')+' '+(v.any?'any':v.a+'-'+v.b)+(v.pin?' pin':'')}).join('\n');
+$('send').onclick=()=>{const n=Object.keys(done).length;$('outn').textContent=n?`${n} spots set so far. Copy this and paste it to Claude.`:'Nothing set yet.';$('text').value=n?pack():'';$('msg').textContent='';$('share').hidden=!navigator.share;$('out').showModal()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').value)}catch(e){$('text').select();document.execCommand('copy')}$('msg').textContent='Copied.'};
+$('share').onclick=()=>navigator.share({text:$('text').value}).catch(()=>{});$('close').onclick=()=>$('out').close();
+$('load').onchange=e=>{let n=0;const ok=new Set(S.map(s=>s[0]));for(const m of e.target.value.matchAll(/([a-z]+\/[a-z0-9-]+) (any|(\d+)-(\d+))( pin)?/g)){const g=m[1]+'/';if(!ok.has(g))continue;done[g]=m[2]=='any'?{any:1}:{a:wrap(+m[3]),b:wrap(+m[4])};if(m[5])done[g].pin=1;n++}keep();$('msg').textContent=n+' spots loaded.';e.target.value='';show()};
+$('ok').onclick=()=>{$('help').close();try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
+// the panel below grows and shrinks with its text, so keep the spot in the middle of the ring
+new ResizeObserver(()=>{map.invalidateSize({pan:false});const s=S[order[at]];if(s){map.setView([s[3],s[4]],map.getZoom(),{animate:false});draw()}}).observe($('stage'));
+fetch('spots.json').then(r=>r.json()).then(d=>{S=d;
+  const n=k=>S.filter(s=>s[2]==k).length;$('list').innerHTML=`<option value="all">All ${S.length} spots</option><option value="look">Look closer first (${S.filter(s=>s[8].length).length})</option><option value="todo">Not set yet</option>`+Object.keys(STATE).map(k=>`<option value="${k}">${STATE[k]} (${n(k)})</option>`).join('');
+  $('names').innerHTML=S.map(s=>`<option value="${s[1].replace(/&/g,'&amp;').replace(/"/g,'&quot;')}, ${s[2].toUpperCase()}">`).join('');
+  pickList('all');let seen;try{seen=localStorage.getItem(KEY+'-seen')}catch(e){}if(!seen)$('help').showModal()}).catch(()=>{$('name').textContent='The spots did not load. Reload the page to try again.'});
+</script></body></html>
