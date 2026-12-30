@@ -1,7 +1,9 @@
 name: Wind forecast
 on:
   schedule:
-    - cron: "23 */3 * * *"   # every 3 hours
+    # Just after each ECMWF release, then a backup an hour later. Times are UTC; Queensland is 10 hours ahead.
+    - cron: "50 9,10,21,22 * * *"   # 7:50 and 8:50, evening and morning in Queensland
+    - cron: "45 2,3,14,15 * * *"    # 12:45 and 1:45, afternoon and night in Queensland
   workflow_dispatch:
   push:
     branches: [main]

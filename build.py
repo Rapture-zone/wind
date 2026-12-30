@@ -1,7 +1,7 @@
 """Turns the free ECMWF forecast into small files that the kite map can read.
 
-Runs on GitHub every 3 hours (see .github/workflows/wind.yml). ECMWF issues a new
-forecast 4 times a day, so a run that finds nothing new stops straight away.
+Runs on GitHub just after each of the 4 ECMWF forecasts a day, with a backup an hour
+later (see .github/workflows/wind.yml). A run that finds nothing new stops straight away.
 
 Output, in site/:
   manifest.json            which forecast this is, and the times it covers

@@ -1,6 +1,6 @@
 # Wind for the kite spots map
 
-Every 3 hours this checks for a new ECMWF forecast, cuts it into small files and puts them online for map.kitingspots.com. ECMWF issues 4 forecasts a day, so some checks find nothing new.
+ECMWF issues 4 forecasts a day. This checks about 15 minutes after each one lands, with a backup check an hour later, then cuts the forecast into small files and puts them online for map.kitingspots.com. In Queensland time the checks are 7:50am, 12:45pm, 7:50pm and 12:45am, plus the backups.
 
 - `build.py` makes the forecast files
 - `static/wind.js` draws the wind on the map
