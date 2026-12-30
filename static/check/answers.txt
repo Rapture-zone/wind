@@ -74,3 +74,4 @@ wa/ellen-brook-reserve 190-0
 wa/hamelin-bay 195-355
 wa/hampton 245-25
 wa/hearsons-cove 35-140
+wa/honeycombs 180-335
