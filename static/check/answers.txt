@@ -11,3 +11,16 @@ wa/bundegi-beach 55-210
 wa/cape-range 200-15
 wa/cervantes 150-355
 wa/city-beach 185-5
+wa/cliff-head 210-5
+wa/skeleton-beach 245-65
+wa/coronation-beach 155-325
+wa/cottesloe 190-5
+wa/denham 155-350
+wa/dunes-beach 250-55
+wa/dwyers-leap 135-10
+wa/eagle-bluff 175-355
+wa/fourth-beach 95-275
+wa/free-beach 170-335
+wa/geraldton 170-355
+wa/gnaraloo-bay 210-30
+wa/gnaraloo-homestead 215-20
