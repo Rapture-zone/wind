@@ -47,6 +47,11 @@ jobs:
           path: site
       - if: steps.wind.outputs.ready
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure'   # GitHub sometimes cannot see the upload straight away
+        run: sleep 45
+      - if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - if: steps.wind.outputs.result == 'failed'   # shows a red cross on GitHub
         run: exit 1
