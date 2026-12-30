@@ -13,7 +13,7 @@ Output, in site/:
   <run>/<n>/2_<y>_<x>.bin  a point each 0.1 degrees, tiles of 20 degrees
   <run>/<n>/p.bin          sea level pressure, a point each 1 degree
 """
-import datetime as dt, gzip, json, os, pathlib, re, shutil, sys, tempfile, urllib.request
+import datetime as dt, functools, gzip, json, os, pathlib, re, shutil, sys, tempfile, time, urllib.request
 import numpy as np
 from scipy.ndimage import uniform_filter
 
@@ -36,18 +36,42 @@ def pick(now, run):
     return list(range(first, int((age + AHEAD) // STEP) * STEP + 1, STEP))
 
 
+SOURCES = ("google", "ecmwf", "aws")
+
+
+@functools.lru_cache(None)
+def client(source, resol):
+    """A downloader that gives up on a bad connection in seconds, so the next mirror gets a go."""
+    from ecmwf.opendata import Client
+    c = Client(source=source, model="ifs", resol=resol, maximum_retries=3, retry_after=5, use_server_retry_after=False)
+    c.session.request = functools.partial(c.session.request, timeout=60)
+    return c
+
+
+def fetch(resol, first, **request):
+    """Get one time from the first mirror that delivers it, starting with the one that worked last."""
+    for turn in range(3):
+        for source in sorted(SOURCES, key=lambda s: s != first[0]):
+            try:
+                client(source, resol).retrieve(**request)
+                first[0] = source
+                return source
+            except Exception as e:
+                print(f"{source} failed: {type(e).__name__} {str(e)[:200]}", flush=True)
+        time.sleep(20)
+    sys.exit("No mirror could deliver the forecast")
+
+
 def find(now):
     """The newest forecast that is ready, 9 km first, then 25 km, trying each mirror."""
-    from ecmwf.opendata import Client
     problems = []
     for resol in ("0p1", "0p25"):
-        for source in ("aws", "google", "ecmwf"):
+        for source in SOURCES:
             try:
-                c = Client(source=source, model="ifs", resol=resol)
-                run = c.latest(type="fc", levtype="sfc", step=66, param=PARAMS).replace(tzinfo=UTC)
+                run = client(source, resol).latest(type="fc", levtype="sfc", step=66, param=PARAMS).replace(tzinfo=UTC)
                 if (now - run).total_seconds() > 20 * 3600:
                     raise RuntimeError(f"newest forecast is old: {run}")
-                return c, run, resol
+                return source, run, resol
             except Exception as e:
                 problems.append(f"{resol} {source}: {e}")
                 print("skipped", problems[-1])
@@ -159,7 +183,7 @@ def preview():
 
 def main():
     now = dt.datetime.now(UTC)
-    client, run, resol = find(now)
+    source, run, resol = find(now)
     name = run.strftime("%Y%m%d%H")
     old = published()
     if old.get("run") == name and old.get("resol") == resol and os.environ.get("FORCE") != "true":
@@ -172,7 +196,7 @@ def main():
         print("using the forecast already downloaded:", name)
         times = kept["times"]
     else:
-        times = download(client, run, name, resol, now, where)
+        times = download(source, run, name, resol, now, where)
     shutil.copytree(KEEP / name, OUT / name)
     shutil.copytree("static", OUT, dirs_exist_ok=True)
     preview()
@@ -181,23 +205,24 @@ def main():
         "times": times, "spots": [w[0] for w in where]}, separators=(",", ":")))
 
 
-def download(client, run, name, resol, now, where):
+def download(source, run, name, resol, now, where):
     steps = pick(now, run)
-    print(f"building {name} at {resol} from {getattr(client, 'source', '?')}, hours {steps[0]} to {steps[-1]}", flush=True)
+    print(f"building {name} at {resol} from {source}, hours {steps[0]} to {steps[-1]}", flush=True)
     lon, lat = np.array([w[1:] for w in where], float).T
     shutil.rmtree(KEEP, ignore_errors=True)
+    first = [source]
 
     for n, step in enumerate(steps):
         with tempfile.TemporaryDirectory() as t:
             path = os.path.join(t, "f.grib2")
-            client.retrieve(date=run.strftime("%Y%m%d"), time=run.hour, type="fc", levtype="sfc",
-                            step=step, param=PARAMS, target=path)
+            used = fetch(resol, first, date=run.strftime("%Y%m%d"), time=run.hour, type="fc", levtype="sfc",
+                         step=step, param=PARAMS, target=path)
             f = read(path)
         missing = set(PARAMS) - set(f)
         if missing:
             sys.exit(f"hour {step} has no {missing}")
         write_step(KEEP / name / str(n), f, lat, lon)
-        print("done hour", step, flush=True)
+        print("done hour", step, "from", used, flush=True)
     times = [int((run + dt.timedelta(hours=s)).timestamp()) for s in steps]
     (KEEP / "kept.json").write_text(json.dumps({"run": name, "resol": resol, "times": times, "where": where}))
     return times
