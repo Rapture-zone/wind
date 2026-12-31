@@ -176,6 +176,9 @@ def preview():
     s = re.sub(r'(src|href)="((?:js|css|data)/)', rf'\1="{MAP}\2', s)
     s = s.replace("map.setMaxBounds(AU_BOUNDS.pad(0.15));", "")
     s = s.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
+    # names tried here before they go on the live map
+    names = {"vic/point-impossible/": "Point Impossible Beach"}
+    s = re.sub(r'(<script src="[^"]*spotsspota_all_1\.js"></script>)', lambda m: m[1] + "\n<script>for(const f of json_spotsspota_all_1.features)for(const[u,n]of Object.entries(" + json.dumps(names) + "))if(String(f.properties.url).endsWith('/'+u))f.properties.name=n</script>", s)
     if "wind.js" not in s:
         s = s.replace("</body>", f'<script src="../wind.js?{int(time.time())}"></script>\n</body>')   # the number stops browsers showing an old copy
     (OUT / "preview").mkdir(parents=True, exist_ok=True)
