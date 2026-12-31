@@ -117,7 +117,7 @@ function rate(o,h){
 // ---- SHADING, ARROWS AND ISOBARS ----
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pane=(n,z,css)=>{map.createPane(n).style.cssText+='z-index:'+z+';pointer-events:none;'+(css||'')};
-pane('kw-shade',250,'mix-blend-mode:multiply');pane('kw-coast',255);pane('kw-iso',260);pane('kw-flow',270);
+pane('kw-shade',250,'mix-blend-mode:multiply;opacity:.75');pane('kw-iso',260);pane('kw-flow',270);
 const place=(c,r)=>{const s=map.getSize();L.DomUtil.setPosition(c,map.containerPointToLayerPoint([0,0]));c.width=s.x*r;c.height=s.y*r;c.style.width=s.x+'px';c.style.height=s.y+'px';return s};
 const PX=8,LUT=[];for(let i=0;i<=248;i++)LUT.push(mix(i/4));
 function grid(nx,ny,px,off,each){const l=levelFor(map.getZoom()),t=times(hour);for(let y=0,i=0;y<ny;y++)for(let x=0;x<nx;x++,i++){const p=map.containerPointToLatLng([(x-off)*px,(y-off)*px]);each(i,vec(p.lat,p.lng,hour,l,t))}}
@@ -129,21 +129,6 @@ const Shade=L.Layer.extend({
   blow(){cancelAnimationFrame(this.id);const from=this.f.slice(),to=this.field(),t0=performance.now(),go=t=>{const q=calm?1:Math.min(1,Math.max(0,(t-t0)/600));for(let i=0;i<to.length;i++)this.f[i]=from[i]<0||to[i]<0?to[i]:from[i]+(to[i]-from[i])*q;this.paint();if(q<1)this.id=requestAnimationFrame(go)};this.id=requestAnimationFrame(go)},
   paint(){const g=this.small.getContext('2d'),d=g.createImageData(this.nx,this.ny);for(let i=0;i<this.f.length;i++){if(this.f[i]<0)continue;const c=LUT[Math.min(248,Math.round(this.f[i]*4))];d.data[i*4]=c[0];d.data[i*4+1]=c[1];d.data[i*4+2]=c[2];d.data[i*4+3]=255}
     g.putImageData(d,0,0);const o=this.c.getContext('2d');o.clearRect(0,0,this.c.width,this.c.height);o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high';o.drawImage(this.small,-PX/2,-PX/2,this.nx*PX,this.ny*PX)}
-});
-// The world's coastline, drawn over the shading while the map is zoomed out. Closer in, the map's own is clear enough.
-let shores=null;
-const Coast=L.Layer.extend({
-  onAdd(m){this.c=L.DomUtil.create('canvas','leaflet-zoom-hide',m.getPane('kw-coast'));m.on('moveend resize',this.draw,this);
-    if(shores)this.draw();else get('coast.json').then(r=>r.json()).then(a=>{shores=a.map(d=>{const p=new Float64Array(d.length);let x=0,y=0,w=999,e=-999;for(let i=0;i<d.length;i+=2){x+=d[i];y+=d[i+1];const q=L.CRS.EPSG3857.latLngToPoint(L.latLng(y/50,x/50),0);p[i]=q.x;p[i+1]=q.y;w=Math.min(w,q.x);e=Math.max(e,q.x)}return{p,w,e}});if(this._map)this.draw()}).catch(()=>{})},
-  onRemove(m){m.off('moveend resize',this.draw,this);this.c.remove()},
-  draw(){
-    const m=this._map,r=devicePixelRatio||1,s=place(this.c,r),z=m.getZoom();if(!shores||z>6)return;
-    const g=this.c.getContext('2d'),k=2**z,o=m.getPixelBounds().min,path=new Path2D();g.scale(r,r);g.lineJoin='round';
-    for(let n=Math.floor(o.x/(256*k));n*256*k<o.x+s.x;n++)for(const l of shores){ // one pass for each copy of the world in view
-      const dx=n*256*k-o.x;if(l.e*k+dx<0||l.w*k+dx>s.x)continue;
-      for(let i=0;i<l.p.length;i+=2){const x=l.p[i]*k+dx,y=l.p[i+1]*k-o.y;i?path.lineTo(x,y):path.moveTo(x,y)}}
-    g.strokeStyle='#ffffff8c';g.lineWidth=2.6;g.stroke(path);g.strokeStyle='#012a4ad9';g.lineWidth=z<4?.9:1.1;g.stroke(path);
-  }
 });
 // Streaks that follow the wind: marine in lighter wind, easing to white between 28 and 34 knots.
 const CELL=28,TAIL=16;
@@ -223,7 +208,7 @@ const Iso=L.Layer.extend({
       g.font='700 13px system-ui,sans-serif';g.strokeText(Math.round(k.v),p.x,p.y+24);g.fillText(Math.round(k.v),p.x,p.y+24)}
   }
 });
-const shade=new Shade(),coast=new Coast(),flow=new Flow(),isoLayer=new Iso(),want={shade:true,arrow:true,iso:false};
+const shade=new Shade(),flow=new Flow(),isoLayer=new Iso(),want={shade:true,arrow:true,iso:false};
 
 // ---- THE SPOTS. With wind on, each dot takes the colour of its rating and a tap opens the card. ----
 const plainGrow=window.grow,plainShrink=window.shrink,byLayer=new Map();
@@ -276,6 +261,7 @@ const css=document.createElement('style');css.textContent=`
 #kw-card .guide{display:flex;align-items:center;justify-content:center;min-height:44px;margin:10px 0 4px;border-radius:22px;background:#ffa75d;color:#012a4a;font-weight:700;text-decoration:none}#kw-card .guide:hover{background:#ff9645}
 #kw-card .warn{background:#fff1cc;border-radius:8px;padding:8px 10px}
 .kw-on .leaflet-tile-pane{filter:grayscale(1) contrast(1.1) brightness(1.12)}
+.kw-on.kw-far .leaflet-tile-pane{filter:grayscale(.45) brightness(.92) contrast(1.4) brightness(1.1)}
 .kw-on .leaflet-bottom{bottom:84px}
 @media(max-width:700px){
 #kw-bar:not(.off){flex-direction:column;align-items:stretch;padding:8px 10px 4px;gap:4px}#kw-btns{justify-content:space-between}#kw-btns button{padding:0 11px;font-size:14px;flex:1}#kw-bar.off #kw-btns button{padding:0 18px}
@@ -355,7 +341,7 @@ addEventListener('keydown',e=>{if(e.key=='Escape'&&sel)pick(null)});
 
 // ---- ON, OFF AND UP TO DATE ----
 const CREDIT='Wind: <a href="https://www.ecmwf.int/" target="_blank" rel="noopener">ECMWF</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted), towns: GeoNames';
-function layers(){for(const[l,yes]of[[shade,want.shade],[coast,want.shade],[flow,want.arrow],[isoLayer,want.iso]])if(on&&yes)l.addTo(map);else l.remove()}
+function layers(){for(const[l,yes]of[[shade,want.shade],[flow,want.arrow],[isoLayer,want.iso]])if(on&&yes)l.addTo(map);else l.remove()}
 function wind_(yes){
   if(on==yes)return;if(!yes){stop();if(sel)pick(null)}
   on=yes;document.documentElement.classList.toggle('kw-on',on);$('bar').classList.toggle('off',!on);$('on').setAttribute('aria-pressed',on);
@@ -365,7 +351,9 @@ function wind_(yes){
 }
 for(const i of['shade','arrow','iso'])$(i).onclick=()=>{want[i]=!want[i];$(i).setAttribute('aria-pressed',want[i]);showIso=want.iso;layers();key();refresh()};
 $('on').onclick=()=>wind_(!on);
-map.on('moveend',()=>{if(on)refresh()});map.on('zoomend',()=>{if(on)spots.forEach(o=>paint(o))});
+map.on('moveend',()=>{if(on)refresh()});// zoomed out, the land and sea need more contrast to show through the wind
+const far=()=>document.documentElement.classList.toggle('kw-far',map.getZoom()<7);map.on('zoomend',far);far();
+map.on('zoomend',()=>{if(on)spots.forEach(o=>paint(o))});
 function clockNow(){now=Math.floor(Date.now()/1000);last=Math.min(24,Math.floor((F.times[F.times.length-1]-now)/3600))}
 let checking=null;
 function renew(){return checking||(checking=get('manifest.json').then(r=>r.json()).then(f=>{
