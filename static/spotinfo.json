@@ -61,7 +61,7 @@
 "wa/torpedo-bay/":{"wind":"SE to S seabreeze (cross to cross-onshore)","dirs":[[135.0,180.0]],"tide":"Mid to high (low = exposed reef flats)","skill":"Advanced"},
 "wa/town-beach-exmouth/":{"wind":"E to ESE (clean early land breeze)","dirs":[[90.0,112.5]],"sea":101,"tide":"2–3 hours either side of high","skill":"Intermediate to advanced (it’s offshore)"},
 "wa/trigg-beach/":{"wind":"SW seabreeze (clean and punchy)","dirs":[[225.0,225.0]],"sea":257,"tide":"Mid tide best (low = rocks, high = shore dump)","skill":"Advanced"},
-"wa/turquoise-bay/":{"wind":"SE to S breeze (light to moderate only)","dirs":[[135.0,180.0]],"tide":"Mid tide preferred — too low = reef trouble","skill":"Advanced","sea":259},
+"wa/turquoise-bay/":{"wind":"SE to S breeze (light to moderate only)","dirs":[[135.0,180.0]],"tide":"Not high tide, that’s when the current gets going","skill":"Advanced","sea":259},
 "wa/wedge-island/":{"wind":"SW seabreeze (cross to cross-onshore)","dirs":[[225.0,225.0]],"sea":245,"tide":"All tides (low tide = more wave shape)","skill":"Intermediate to advanced"},
 "wa/whalebone-point/":{"wind":"SE to SSW seabreeze (cross-shore, clean)","dirs":[[135.0,202.5]],"sea":250,"tide":"Mid to high tide","skill":"Intermediate to advanced"},
 "wa/woodman-point/":{"wind":"SW seabreeze (cross to cross-onshore)","dirs":[[225.0,225.0]],"sea":189,"tide":"Mid to high for flatwater","skill":"Beginner to advanced"},
