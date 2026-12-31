@@ -410,7 +410,7 @@ vic/tidal-river 175-250
 vic/duck-point 15-170
 vic/red-bluff-coastal 355-105
 vic/foster-beach 100-210
-vic/port-welshpool 105-250
+vic/port-welshpool 85-260
 vic/port-albert 85-235
 vic/manns-beach 75-235
 vic/mcloughlins-beach 95-305
@@ -473,7 +473,7 @@ tas/crayfish-creek 340-80
 tas/peggs-beach 335-115
 tas/nutcrackers 35-135
 tas/green-hills 175-255
-tas/stanley 100-220
+tas/stanley 25-210
 tas/godfreys-beach 15-115
 tas/anthony-beach 280-75
 tas/montagu 295-85
@@ -482,7 +482,7 @@ tas/marrawah 290-30
 tas/periwinkle-beach 265-0
 tas/nettley-bay 240-345
 tas/lighthouse-beach 165-245
-tas/mawson-bay 270-25
+tas/mawson-bay 270-15
 tas/edge-of-the-world 205-295
 tas/nelson-bay 180-325
 tas/couta-rocks 190-315
@@ -572,7 +572,7 @@ tas/humbug 25-130
 tas/binalong-bay 340-70
 tas/swimcart-beach 5-145
 tas/sloop-lagoon 15-130
-tas/honeymoon-beach 60-160
+tas/honeymoon-beach 20-165
 tas/fancies 345-130
 tas/policemans 15-185
 tas/picnic-rocks 350-150
@@ -718,7 +718,7 @@ sa/port-lincoln 30-255
 sa/port-neill 40-200
 sa/port-paterson 150-280
 sa/port-vincent 30-180
-sa/robe 290-25
+sa/robe 215-35
 sa/sheringa-beach 135-290
 sa/smoky-bay 185-340
 sa/south-port-beach 215-350
