@@ -58,7 +58,7 @@ wa/stans-camp 210-5
 wa/t-bone-bay 200-15
 wa/tantabiddi 225-30
 wa/the-spot 155-335
-wa/torpedo-bay 230-20
+wa/torpedo-bay 215-20
 wa/town-beach-exmouth 10-165
 wa/trigg-beach 180-345
 wa/turquoise-bay 200-10
@@ -90,7 +90,7 @@ wa/south-beach 175-320
 wa/surfers-point 180-330
 wa/town-beach-broome 100-215
 wa/turkey-point 230-5
-wa/yallingup 245-355
+wa/yallingup 215-355
 wa/bunker-bay 10-95
 wa/busselton 250-55
 wa/cable-beach 195-5
