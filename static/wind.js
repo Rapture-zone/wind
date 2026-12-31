@@ -117,7 +117,7 @@ function rate(o,h){
 // ---- SHADING, ARROWS AND ISOBARS ----
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pane=(n,z,css)=>{map.createPane(n).style.cssText+='z-index:'+z+';pointer-events:none;'+(css||'')};
-pane('kw-shade',250,'mix-blend-mode:multiply;opacity:.75');pane('kw-iso',260);pane('kw-flow',270);
+pane('kw-shade',250,'mix-blend-mode:multiply');pane('kw-iso',260);pane('kw-flow',270);
 const place=(c,r)=>{const s=map.getSize();L.DomUtil.setPosition(c,map.containerPointToLayerPoint([0,0]));c.width=s.x*r;c.height=s.y*r;c.style.width=s.x+'px';c.style.height=s.y+'px';return s};
 const PX=8,LUT=[];for(let i=0;i<=248;i++)LUT.push(mix(i/4));
 function grid(nx,ny,px,off,each){const l=levelFor(map.getZoom()),t=times(hour);for(let y=0,i=0;y<ny;y++)for(let x=0;x<nx;x++,i++){const p=map.containerPointToLatLng([(x-off)*px,(y-off)*px]);each(i,vec(p.lat,p.lng,hour,l,t))}}
@@ -261,7 +261,6 @@ const css=document.createElement('style');css.textContent=`
 #kw-card .guide{display:flex;align-items:center;justify-content:center;min-height:44px;margin:10px 0 4px;border-radius:22px;background:#ffa75d;color:#012a4a;font-weight:700;text-decoration:none}#kw-card .guide:hover{background:#ff9645}
 #kw-card .warn{background:#fff1cc;border-radius:8px;padding:8px 10px}
 .kw-on .leaflet-tile-pane{filter:grayscale(1) contrast(1.1) brightness(1.12)}
-.kw-on.kw-far .leaflet-tile-pane{filter:grayscale(.45) brightness(.92) contrast(1.4) brightness(1.1)}
 .kw-on .leaflet-bottom{bottom:84px}
 @media(max-width:700px){
 #kw-bar:not(.off){flex-direction:column;align-items:stretch;padding:8px 10px 4px;gap:4px}#kw-btns{justify-content:space-between}#kw-btns button{padding:0 11px;font-size:14px;flex:1}#kw-bar.off #kw-btns button{padding:0 18px}
@@ -351,9 +350,7 @@ function wind_(yes){
 }
 for(const i of['shade','arrow','iso'])$(i).onclick=()=>{want[i]=!want[i];$(i).setAttribute('aria-pressed',want[i]);showIso=want.iso;layers();key();refresh()};
 $('on').onclick=()=>wind_(!on);
-map.on('moveend',()=>{if(on)refresh()});// zoomed out, the land and sea need more contrast to show through the wind
-const far=()=>document.documentElement.classList.toggle('kw-far',map.getZoom()<7);map.on('zoomend',far);far();
-map.on('zoomend',()=>{if(on)spots.forEach(o=>paint(o))});
+map.on('moveend',()=>{if(on)refresh()});map.on('zoomend',()=>{if(on)spots.forEach(o=>paint(o))});
 function clockNow(){now=Math.floor(Date.now()/1000);last=Math.min(24,Math.floor((F.times[F.times.length-1]-now)/3600))}
 let checking=null;
 function renew(){return checking||(checking=get('manifest.json').then(r=>r.json()).then(f=>{
