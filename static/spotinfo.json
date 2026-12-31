@@ -131,7 +131,7 @@
 "vic/point-addis/":{"wind":"SE–SW (cross-onshore); avoid NW–W (offshore)","dirs":[[135.0,225.0]],"sea":134,"tide":"Mid to low (high tide swallows beach)","skill":"Advanced"},
 "vic/point-danger/":{"wind":"S–SE (clean, funnelling); avoid W–NW (offshore)","dirs":[[135.0,180.0]],"sea":140,"tide":"Mid tide best; low = reef exposed, high = sketchy launch","skill":"Advanced"},
 "vic/point-henry/":{"wind":"N–NW (clean, cross-shore)","dirs":[[315.0,0.0]],"tide":"Mid to high (low tide = long walk)","skill":"Beginner to advanced","sea":359},
-"vic/point-impossible/":{"wind":"W–WSW (clean cross-shore); avoid N and E","dirs":[[247.5,270.0]],"sea":155,"tide":"Low to mid; high = exposed reef, tight launch","skill":"Intermediate to advanced"},
+"vic/point-impossible/":{"wind":"W–WSW (clean cross-shore); avoid N and E","dirs":[[247.5,270.0]],"sea":155,"tide":"Low to mid","skill":"Intermediate to advanced"},
 "vic/point-lonsdale/":{"wind":"SW–SE systems dominate; occasional NE","dirs":[[135.0,225.0],[45.0,45.0]],"sea":156,"tide":"None — dangerous currents at all stages","skill":"Not recommended for kiting"},
 "vic/warrnambool/":{"wind":"S–SE (strong coastal push)","dirs":[[135.0,180.0]],"sea":212,"tide":"Mid tide — more launch room, less dumpy","skill":"Intermediate to advanced"},
 "vic/portarlington/":{"wind":"SW–W (seabreeze-friendly)","dirs":[[225.0,270.0]],"sea":357,"tide":"Mid (low = long walk, high = best inside)","skill":"Beginner inside the harbour, advanced outside the reef"},
@@ -675,7 +675,7 @@
 "sa/bird-islands/":{"wind":"SE offshore, clean and surprisingly steady","dirs":[[135.0,135.0]],"tide":"Mid to low — reveals expansive flatwater","skill":"Intermediate to advanced (it’s offshore)"},
 "sa/black-point/":{"wind":"Light SE (gentle, cross-shore)","dirs":[[135.0,135.0]],"sea":87,"tide":"Low tide reveals wide, flatwater expanse","skill":"Beginner to intermediate"},
 "sa/black-rocks/":{"wind":"SE seabreeze (cross-onshore, builds strong)","dirs":[[135.0,135.0]],"tide":"Mid to high (low tide = shallow over reef)","skill":"Intermediate to advanced"},
-"sa/browns-beach/":{"wind":"S winds (clean and consistent)","dirs":[[180.0,180.0]],"tide":"Mid to low (lagoon exposed)","skill":"Intermediate to advanced"},
+"sa/browns-beach/":{"wind":"S winds (clean and consistent)","dirs":[[180.0,180.0]],"skill":"Advanced"},
 "sa/cactus-beach/":{"wind":"SE to SW (cross-shore over reef breaks)","dirs":[[135.0,225.0]],"sea":242,"tide":"Mid to low tide for best reef setup","skill":"Advanced"},
 "sa/cape-jaffa/":{"wind":"S to SE (fills around headland, can be patchy)","dirs":[[135.0,180.0]],"tide":"Mid to low (flatwater zone exposed)","skill":"Intermediate to advanced"},
 "sa/sultana-point/":{"wind":"SE to SW winds (cross to offshore potential)","dirs":[[135.0,225.0]],"sea":119,"tide":"Mid to low (sandbar for flatwater)","skill":"Advanced"},
@@ -733,7 +733,7 @@
 "sa/whyalla/":{"wind":"SE–SW thermals, steady and reliable","dirs":[[135.0,225.0]],"sea":172,"tide":"Mid to high — avoids long walk, good water depth","skill":"Beginner to intermediate"},
 "nt/buffalo-creek/":{"wind":"ESE to SE, with the odd NW seabreeze","dirs":[[112.5,135.0],[315.0,315.0]],"tide":"Incoming (low tide is a long walk out)","skill":"Intermediate around low tide, advanced once the tide’s running","sea":42},
 "nt/lee-point/":{"wind":"NNW to SE, depending on the tide","dirs":[[337.5,135.0]],"sea":354,"tide":"Incoming, for glassy sections behind the reef","skill":"Intermediate to advanced"},
-"nt/rapid-creek/":{"wind":"SE to ESE, late morning to early arvo","dirs":[[112.5,135.0]],"tide":"Mid to high, on a pushing tide","skill":"Advanced"},
+"nt/rapid-creek/":{"wind":"SE to ESE, late morning to early arvo","dirs":[[112.5,135.0]],"tide":"Lower half","skill":"Advanced"},
 "sa/blackfellows-caves/":{"wind":"SE–ESE","dirs":[[112.5,135.0]],"sea":199,"tide":"Mid","skill":"Intermediate"},
 "nsw/shellharbour-south-beach/":{"wind":"S to SE (onshore)","dirs":[[135.0,180.0]],"sea":102,"skill":"Intermediate"}
 }
