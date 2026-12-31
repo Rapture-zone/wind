@@ -117,7 +117,7 @@ function rate(o,h){
 // ---- SHADING, ARROWS AND ISOBARS ----
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pane=(n,z,css)=>{map.createPane(n).style.cssText+='z-index:'+z+';pointer-events:none;'+(css||'')};
-pane('kw-shade',250,'mix-blend-mode:multiply;opacity:.75');pane('kw-iso',260);pane('kw-flow',270);
+pane('kw-shade',250,'mix-blend-mode:multiply');pane('kw-iso',260);pane('kw-flow',270);
 const place=(c,r)=>{const s=map.getSize();L.DomUtil.setPosition(c,map.containerPointToLayerPoint([0,0]));c.width=s.x*r;c.height=s.y*r;c.style.width=s.x+'px';c.style.height=s.y+'px';return s};
 const PX=8,LUT=[];for(let i=0;i<=248;i++)LUT.push(mix(i/4));
 function grid(nx,ny,px,off,each){const l=levelFor(map.getZoom()),t=times(hour);for(let y=0,i=0;y<ny;y++)for(let x=0;x<nx;x++,i++){const p=map.containerPointToLatLng([(x-off)*px,(y-off)*px]);each(i,vec(p.lat,p.lng,hour,l,t))}}
@@ -350,7 +350,9 @@ function wind_(yes){
 }
 for(const i of['shade','arrow','iso'])$(i).onclick=()=>{want[i]=!want[i];$(i).setAttribute('aria-pressed',want[i]);showIso=want.iso;layers();key();refresh()};
 $('on').onclick=()=>wind_(!on);
-map.on('moveend',()=>{if(on)refresh()});map.on('zoomend',()=>{if(on)spots.forEach(o=>paint(o))});
+map.on('moveend',()=>{if(on)refresh()});// full colour close in, softer zoomed out so the land shows through
+const soften=()=>{map.getPane('kw-shade').style.opacity=Math.min(1,Math.max(.75,.75+(map.getZoom()-4)*.0834))};map.on('zoomend',soften);soften();
+map.on('zoomend',()=>{if(on)spots.forEach(o=>paint(o))});
 function clockNow(){now=Math.floor(Date.now()/1000);last=Math.min(24,Math.floor((F.times[F.times.length-1]-now)/3600))}
 let checking=null;
 function renew(){return checking||(checking=get('manifest.json').then(r=>r.json()).then(f=>{
