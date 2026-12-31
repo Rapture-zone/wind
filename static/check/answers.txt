@@ -647,3 +647,6 @@ nsw/camden-haven 25-100
 nsw/campbells-beach 40-200
 nsw/casuarina 20-180
 nsw/corindi-beach 35-190
+nsw/crescent-head 355-90
+nsw/crowdy-head 330-195
+nsw/dark-point 80-235
