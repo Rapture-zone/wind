@@ -273,27 +273,41 @@ const box=document.createElement('div');box.className='kw';box.hidden=true;box.i
 <div id="kw-time"><button id="kw-play"></button><div id="kw-track"><div id="kw-when"></div><input type="range" id="kw-t" min="0" max="24" value="0" aria-label="Hours from now"><div id="kw-hrs" aria-hidden="true"></div></div></div></div>`;
 document.body.append(box);
 
-const at=h=>new Date((now+h*3600)*1000),clock=h=>at(h).toLocaleTimeString([],{hour:'numeric'}).replace(/\s/g,'');
-const when=h=>h?at(h).toLocaleDateString([],{weekday:'short'})+' '+at(h).toLocaleTimeString([],{hour:'numeric'}):'Now';
+const at=h=>new Date((now+h*3600)*1000);
+// times on the slider are the viewer's own; times on a card are the ones at that spot (z is its time zone)
+const hm=(h,z,m)=>at(h).toLocaleTimeString([],{hour:'numeric',minute:m,timeZone:z});
+const clock=(h,z)=>hm(h,z).replace(/\s/g,''),when=(h,z)=>h?at(h).toLocaleDateString([],{weekday:'short',timeZone:z})+' '+hm(h,z):'Now';
+const ZONES={wa:'Perth',nt:'Darwin',sa:'Adelaide',qld:'Brisbane',nsw:'Sydney',vic:'Melbourne',tas:'Hobart','nsw/kirra':'Brisbane','wa/eucla':'Eucla'};
+let zones=null; // the time zone lookup, only fetched for a pin that isn't one of our spots
+const loadZones=()=>zones||(zones=new Promise((yes,no)=>{const e=document.createElement('script');e.src=HOME+'tz.js';e.onload=yes;e.onerror=no;document.head.append(e)}).catch(()=>{zones=null}));
+function zone(o){
+  if(o.tz)return o.tz;
+  const m=/\/(\w+)\/([\w-]+)\/?$/.exec(o.url||''),c=m&&(ZONES[m[1]+'/'+m[2]]||ZONES[m[1]]);
+  try{const z=c?'Australia/'+c:window.tzlookup?tzlookup(o.lat,o.lon):'';if(z){at(0).toLocaleString('en',{timeZone:z});o.tz=z}}catch(e){}
+  return o.tz;
+}
+// how far a place's clock is from the viewer's, in hours
+const ahead=z=>{const t=x=>Date.parse(at(0).toLocaleString('en-US',{timeZone:x,hourCycle:'h23'})+' UTC');return z?Math.round((t(z)-t())/9e5)/4:0};
+const gap=n=>{const m=Math.round(Math.abs(n)*60),H=m/60|0,M=m%60;return[H&&H+(H>1?' hours':' hour'),M&&M+' min'].filter(Boolean).join(' ')+(n>0?' ahead of you':' behind you')};
 const km=(a,b)=>{const x=wrap(b.lon-a.lon+180,360)-180;return 111.2*Math.hypot(x*Math.cos((a.lat+b.lat)/2*R),b.lat-a.lat)};
 const near=(o,list,n)=>list.filter(x=>x!==o).map(x=>[km(o,x),x]).sort((a,b)=>a[0]-b[0]).slice(0,n);
 const kms=d=>d<10?d.toFixed(1)+' km':Math.round(d)+' km',small=()=>innerWidth<=700;
 function show(){
   const o=sel,c=$('card'),top=c.scrollTop;c.hidden=!o;$('key').style.visibility=o&&small()?'hidden':'';if(!o)return;
-  const spot=!!o.m,i=o.info||{},t=rate(o,hour);
+  const spot=!!o.m,i=o.info||{},t=rate(o,hour),z=zone(o),off=ahead(z);
   let h=`<button id="kw-x" aria-label="Close">&times;</button><h2>${esc(o.name)}</h2><p class="sub">${esc(o.sub)}</p>`;
   if(o.url)h+=`<a class="guide" href="${esc(o.url)}" target="_blank" rel="noopener">Spot guide</a>`;
   if(!t)h+='<p>Getting the wind here…</p>';
   else{
-    const w=t.w;h+=`<div class="now"><b>${Math.round(w.k)}</b> knots from the ${dir(w.from)}<br><span class="sub">${when(hour)}, gusts ${Math.round(w.g)}</span></div>`;
+    const w=t.w;h+=`<div class="now"><b>${Math.round(w.k)}</b> knots from the ${dir(w.from)}<br><span class="sub">${when(hour,z)}${off?hour?' there':', '+hm(0,z,'2-digit')+' there':''}, gusts ${Math.round(w.g)}</span></div>`;
     let n=hour+1;const good=t.r=='foil'?['send']:['send','foil'];while(n<=last&&!good.includes((rate(o,n)||{}).r))n++;
-    const next=t.r=='send'||i.ban?'':n<=last?({pub:' Try again ',foil:' More wind from '}[t.r]||' Easier from ')+when(n)+'.':t.r!='pub'?'':' Nothing better in the next '+last+' hours.';
+    const next=t.r=='send'||i.ban?'':n<=last?({pub:' Try again ',foil:' More wind from '}[t.r]||' Easier from ')+when(n,z)+'.':t.r!='pub'?'':' Nothing better in the next '+last+' hours.';
     h+=`<div class="rate">${t.r=='send'?`<img src="${HOME}send.png" alt="Rapture kiteboarder riding">`:pic(t.r)}<div><b>${t.name||(t.r=='pub'?'Pub':RATE[t.r][0])}</b>${esc(t.why+next)}</div></div>`;
     if(i.wind)h+='<dl>'+[['Wind',i.wind],['Tide',i.tide],['Skill',i.skill]].filter(x=>x[1]).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')+'</dl>';
     if(i.warn)h+=`<p class="warn">${esc(i.warn)}</p>`;
     h+=`<p class="sub">${i.ban||i.dirs&&i.dirs.length?'':'Rated on strength only, so check the wind isn’t offshore. '}It’s a hint, not a safety call.${o.url?' This is the ECMWF forecast. The Windy forecast in the guide can use a different model, so the numbers may differ a little.':''}</p>`;
-    h+='<h3>Next 24 hours, your time</h3><div class="day">';
-    for(let k=0;k<=last;k+=3){const q=rate(o,k);h+=`<div class="${Math.abs(k-hour)<1.5?'on':''}">${k?clock(k):'Now'}${q?`<i style="${swatch(q.r)}"></i><b>${Math.round(q.w.k)}</b>`:''}</div>`}
+    h+='<h3>Next 24 hours, '+(z?'local time':'your time')+'</h3>'+(off?`<p class="sub">${gap(off)[0].toUpperCase()+gap(off).slice(1)}</p>`:'')+'<div class="day">';
+    for(let k=0;k<=last;k+=3){const q=rate(o,k);h+=`<div class="${Math.abs(k-hour)<1.5?'on':''}">${k?clock(k,z):'Now'}${q?`<i style="${swatch(q.r)}"></i><b>${Math.round(q.w.k)}</b>`:''}</div>`}
     h+='</div>';
   }
   if(!spot)h+='<p class="warn">Not one of our spots, so nobody has checked it for water, rocks, swimmers or local rules.</p>';
@@ -316,7 +330,7 @@ let mark=null;
 function clear(o){const s=map.getSize(),p=map.latLngToContainerPoint([o.lat,o.lon]),c=$('card'),x=small()?0:Math.max(0,p.x-(s.x-c.offsetWidth-50)),y=small()?Math.max(0,p.y-(s.y-c.offsetHeight-40)):0;if(x||y)map.panBy([x,y])} // keep it out from under the card
 map.on('click',e=>{
   if(!on||!F||e.originalEvent&&e.originalEvent.kwDone)return;
-  const p={i:-1,lat:e.latlng.lat,lon:wrap(e.latlng.lng+180,360)-180,name:'This spot'},co=Math.abs(p.lat).toFixed(3)+'°'+(p.lat<0?'S':'N')+', '+Math.abs(p.lon).toFixed(3)+'°'+(p.lon<0?'W':'E');p.sub=co;pick(p);
+  const p={i:-1,lat:e.latlng.lat,lon:wrap(e.latlng.lng+180,360)-180,name:'This spot'},co=Math.abs(p.lat).toFixed(3)+'°'+(p.lat<0?'S':'N')+', '+Math.abs(p.lon).toFixed(3)+'°'+(p.lon<0?'W':'E');p.sub=co;pick(p);if(!window.tzlookup)loadZones().then(()=>{if(sel==p)show()});
   (towns||(towns=get('towns.csv').then(r=>r.text()).then(t=>t.trim().split('\n').slice(1).map(l=>{const a=l.split(',');return{name:a[0],lat:+a[1],lon:+a[2]}})))).then(list=>{
     const t=near(p,list,1)[0];if(t&&t[0]<60){p.name=t[0]<3?t[1].name:'Near '+t[1].name;p.sub=co+', '+kms(t[0])+' from '+t[1].name;if(sel==p)show()}}).catch(()=>{towns=null});
 });
