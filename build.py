@@ -193,6 +193,10 @@ def set_winds():
         a, b = (0, 360) if what == "any" else map(int, what.split("-"))
         info[g + "/"].update(set=[a, b], wind="any direction" if what == "any" else f"{name(a)} round to {name(b)}")
         n += 1
+    # winds from the guide that count as well
+    for g, x in json.loads((OUT / "check/also.json").read_text()).items():
+        if info[g]["wind"] != "any direction":
+            info[g].update(also=x["arcs"], wind=info[g]["wind"] + (", also " + x["say"] if x["say"] else ""))
     (OUT / "spotinfo.json").write_text(json.dumps(info, ensure_ascii=False, separators=(",", ":")))
     print(n, "spots have their wind set by hand")
 

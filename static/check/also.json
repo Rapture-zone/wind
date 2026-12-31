@@ -1,0 +1,158 @@
+{
+ "nsw/tathra-beach/": {
+  "say": "NE or S",
+  "arcs": [
+   [
+    33.5,
+    56.5
+   ],
+   [
+    168.5,
+    191.5
+   ]
+  ]
+ },
+ "nsw/avoca-beach-cove/": {
+  "say": "S",
+  "arcs": [
+   [
+    168.5,
+    191.5
+   ]
+  ]
+ },
+ "qld/bushland-beach/": {
+  "say": "ESE to SE",
+  "arcs": [
+   [
+    101.0,
+    124.0
+   ],
+   [
+    123.5,
+    146.5,
+    "cross-offshore"
+   ]
+  ]
+ },
+ "tas/port-sorell/": {
+  "say": "W to NW",
+  "arcs": [
+   [
+    258.5,
+    326.5
+   ]
+  ]
+ },
+ "tas/montagu/": {
+  "say": "SW",
+  "arcs": [
+   [
+    213.5,
+    236.5,
+    "offshore"
+   ]
+  ]
+ },
+ "tas/marrawah/": {
+  "say": "S to SW",
+  "arcs": [
+   [
+    168.5,
+    236.5
+   ]
+  ]
+ },
+ "tas/nettley-bay/": {
+  "say": "SW or NE",
+  "arcs": [
+   [
+    213.5,
+    236.5
+   ],
+   [
+    33.5,
+    56.5,
+    "cross-offshore"
+   ]
+  ]
+ },
+ "tas/trial-harbour/": {
+  "say": "NW to N",
+  "arcs": [
+   [
+    303.5,
+    11.5
+   ]
+  ]
+ },
+ "sa/baird-bay/": {
+  "say": "NE to SE",
+  "arcs": [
+   [
+    33.5,
+    146.5,
+    "offshore"
+   ]
+  ]
+ },
+ "sa/bird-islands/": {
+  "say": "SE",
+  "arcs": [
+   [
+    123.5,
+    146.5,
+    "offshore"
+   ]
+  ]
+ },
+ "tas/nutgrove-beach/": {
+  "say": "",
+  "arcs": [
+   [
+    101.0,
+    124.0
+   ]
+  ]
+ },
+ "vic/betka-beach/": {
+  "say": "",
+  "arcs": [
+   [
+    56.0,
+    79.0
+   ],
+   [
+    191.0,
+    214.0
+   ]
+  ]
+ },
+ "wa/dunes-beach/": {
+  "say": "",
+  "arcs": [
+   [
+    236.0,
+    259.0
+   ]
+  ]
+ },
+ "wa/mauritius-beach/": {
+  "say": "",
+  "arcs": [
+   [
+    236.0,
+    259.0
+   ]
+  ]
+ },
+ "tas/periwinkle-beach/": {
+  "say": "",
+  "arcs": [
+   [
+    236.0,
+    259.0
+   ]
+  ]
+ }
+}

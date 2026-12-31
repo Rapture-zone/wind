@@ -90,13 +90,18 @@ const angle=d=>d<30?'onshore':d<60?'cross-onshore':d<=95?'cross-shore':d<150?'cr
 const LIMIT={foil:8,send:13,push:25,big:36},GUSTY={foil:99,send:25,push:35,big:45};
 function rate(o,h){
   const w=wind(o,h);if(!w)return null;
-  const k=Math.round(w.k),g=Math.round(w.g),i=o.info||{},out=(r,why,name)=>({r,why,w,name});
+  const k=Math.round(w.k),g=Math.round(w.g),i=o.info||{},out=(r,why,name)=>({r,why,w,name});let take='';
   if(i.ban)return out('pub','Kiting isn’t allowed here.','No kiting');
   if(k<LIMIT.foil)return out('pub','Only '+k+(k==1?' knot':' knots')+(g>=GUSTY.send?', but gusting '+g:'')+'.');
   // Winds set by hand on the check page beat everything else.
   if(i.set){
-    const[p,q]=i.set,all=q-p>=360;if(!all&&wrap(w.from-p,360)>wrap(q-p-.01,360)+.01)return out('pub',`${k} knots from the ${dir(w.from)}, but this spot works from ${i.wind}.`,'Wrong direction');
-    i.dirs=[all?[0,359]:i.set];i.sea=null;
+    const[p,q]=i.set,all=q-p>=360,hit=([p,q])=>wrap(w.from-p,360)<=wrap(q-p-.01,360)+.01;
+    if(!all&&!hit(i.set)){
+      const x=(i.also||[]).find(hit); // the guide's wind counts too
+      if(x)take=x[2]?` The guide rates this wind, but it’s ${x[2]} here, so take care.`:'';
+      else return out('pub',`${k} knots from the ${dir(w.from)}, but this spot works from ${i.wind}.`,'Wrong direction');
+    }
+    i.dirs=[[0,359]];i.sea=null; // already checked above
   }
   // The beach comes first: any wind along it or onto it is rated on strength, in the guide or not.
   // Offshore wind only counts where the guide itself lists it. A spot with no facing goes by its guide.
@@ -106,7 +111,7 @@ function rate(o,h){
   if(!listed&&away)return out('pub',k+' knots from the '+dir(w.from)+(d<150?', which is partly offshore here':', which is offshore here')+', so it can push you out to sea.','Offshore');
   if(known&&!listed&&d==null)return out('pub',`${k} knots from the ${dir(w.from)}, but this spot wants ${i.wind}.`,'Wrong direction');
   const kn=k+' knots, gusting '+g+'.',cap=a.charAt(0).toUpperCase()+a.slice(1);
-  const note=listed?(d>120?' The guide lists this wind, but it looks '+a+' here, so take care.':''):!a?'':a=='onshore'?' Straight onshore here, so launching is harder.'+guide:' '+cap+' here.'+guide;
+  const note=take||(listed?(d>120?' The guide lists this wind, but it looks '+a+' here, so take care.':''):!a?'':a=='onshore'?' Straight onshore here, so launching is harder.'+guide:' '+cap+' here.'+guide);
   const lv=['foil','send','push','big'].filter(r=>k>=LIMIT[r]||g>=GUSTY[r]).pop();
   if(lv=='foil')return out('foil',kn+' Foil, or your biggest kite.'+note);
   if(lv=='send')return out('send',kn+note);
