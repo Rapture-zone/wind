@@ -9,30 +9,25 @@ ul{list-style:none;margin:0;padding:0;background:#fff;border-radius:12px;overflo
 time{flex:0 0 78px;font-variant-numeric:tabular-nums}li b{display:block;font-weight:600}li small{font-size:14px;color:#47606f;overflow-wrap:anywhere}li.bad b{color:#a5301f}li.new b{color:#12705f}
 .note{font-size:14px;color:#47606f;margin:20px 0 0}
 </style></head><body><main><h1>Wind update log</h1><div id="now"><p>Loading…</p></div><div id="rows"></div>
-<p class="note">Times are your local time. Each forecast has a main check and a backup an hour later, so “nothing new” on a backup is normal.</p></main>
+<p class="note">Times are your local time. It checks about once an hour, though GitHub often runs late. ECMWF makes four forecasts a day, so most checks find nothing new.</p></main>
 <script>
-// The check times in .github/workflows/wind.yml, in UTC. Change both together.
-const SLOTS=[[2,45],[3,45],[9,50],[10,50],[14,45],[15,45],[21,50],[22,50]];
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),day=t=>new Date(t*1000).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
 const issued=r=>{const t=Date.UTC(+r.slice(0,4),r.slice(4,6)-1,+r.slice(6,8),+r.slice(8))/1000;return new Date(t*1000).toLocaleDateString([],{weekday:'short'})+' '+clock(t)};
-// checks that should have started but did not: GitHub gets 2 hours to be late
-function missed(log,now){
-  const auto=log.filter(r=>r.by=='schedule').map(r=>r.t),out=[],from=Math.max(log[0].t,now-14*86400);
-  for(let d=Math.floor(from/86400)*86400;d<now;d+=86400)for(const[h,m]of SLOTS){const t=d+h*3600+m*60;if(t<from)continue;
-    const i=auto.findIndex(a=>a>=t-120&&a<t+7200);if(i>=0)auto.splice(i,1);else if(now>t+7200)out.push({t,result:'missed'})}
-  return out;
-}
-const SAY={new:'New forecast put on the map',same:'Checked, nothing new',failed:'Check failed',missed:'GitHub didn’t run this check'},WHO={schedule:'Automatic',push:'Started by an upload'};
+// Checks are hourly, but GitHub often runs them hours late, so only a gap of over 10 hours counts
+const GAP=36000;
+function gaps(log,now){const t=[log[0].t,...log.filter(r=>r.by=='schedule').map(r=>r.t),now].sort((a,b)=>a-b),out=[];for(let i=1;i<t.length;i++)if(t[i]-t[i-1]>GAP)out.push({t:t[i-1]+1,result:'gap',n:Math.floor((t[i]-t[i-1])/3600)});return out}
+const SAY={new:'New forecast put on the map',same:'Checked, nothing new',failed:'Check failed',gap:'No automatic checks'},WHO={schedule:'Automatic',push:'Started by an upload'};
 fetch('log.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(log=>{
-  const now=Date.now()/1000,good=log.filter(r=>r.result!='failed').pop(),end=log[log.length-1],gone=missed(log,now);
-  const auto=log.filter(r=>r.by=='schedule').pop()||log[0],stopped=now-auto.t>9*3600,ok=good&&end.result!='failed'&&!stopped;
+  const now=Date.now()/1000,good=log.filter(r=>r.result!='failed').pop(),end=log[log.length-1],gone=gaps(log,now);
+  const auto=log.filter(r=>r.by=='schedule').pop()||log[0],stopped=now-auto.t>GAP,ok=good&&end.result!='failed'&&!stopped;
   $('now').className=ok?'':'bad';
   $('now').innerHTML='<b>'+(ok?'Working':end.result=='failed'?'The last check failed':'Automatic checks have stopped')+'</b><p>Last good check: '+(good?day(good.t)+', '+clock(good.t)+'. The map is using the forecast ECMWF started '+issued(good.run)+'.':'none yet.')+'</p>';
   let h='',was='';
-  for(const r of[...log,...gone].sort((a,b)=>b.t-a.t).slice(0,120)){
+  const all=[];for(const r of[...log,...gone].sort((a,b)=>b.t-a.t)){const p=all[all.length-1];if(r.result=='same'&&p&&p.result=='same'&&day(p.t)==day(r.t))p.times++;else all.push({...r,times:1})} // quiet checks in a row share a line
+  for(const r of all.slice(0,120)){
     const d=day(r.t);if(d!=was){h+=(was?'</ul>':'')+'<h2>'+d+'</h2><ul>';was=d}
-    const more=r.result=='missed'?'':(WHO[r.by]||'Started by hand')+(r.took>=90?', took '+Math.round(r.took/60)+' min':'')+(r.note?'. '+esc(r.note):'');
+    const more=r.result=='gap'?'For '+r.n+' hours':r.times>1?r.times+' checks in a row':(WHO[r.by]||'Started by hand')+(r.took>=90?', took '+Math.round(r.took/60)+' min':'')+(r.note?'. '+esc(r.note):'');
     h+='<li class="'+(r.result=='new'?'new':r.result=='same'?'':'bad')+'"><time>'+clock(r.t)+'</time><div><b>'+SAY[r.result]+'</b><small>'+more+'</small></div></li>'}
   $('rows').innerHTML=h+'</ul>';
 }).catch(()=>{$('now').className='bad';$('now').innerHTML='<b>The log did not load</b><p>Reload the page to try again.</p>'});

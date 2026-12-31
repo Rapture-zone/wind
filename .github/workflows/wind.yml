@@ -1,9 +1,8 @@
 name: Wind forecast
 on:
   schedule:
-    # Just after each ECMWF release, then a backup an hour later. Times are UTC; Perth is 8 hours ahead.
-    - cron: "53 9,10,21,22 * * *"   # 5:52 and 6:52, evening and morning in Perth
-    - cron: "48 2,3,14,15 * * *"    # 10:47 and 11:47, morning and night in Perth
+    # Every hour. New forecasts land around 2:27, 9:34, 14:27 and 21:34 UTC, and GitHub can start checks hours late.
+    - cron: "42 * * * *"
   workflow_dispatch:
   push:
     branches: [main]

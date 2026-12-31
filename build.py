@@ -1,12 +1,11 @@
 """Turns the free ECMWF forecast into small files that the kite map can read.
 
-Runs on GitHub just after each of the 4 ECMWF forecasts a day, with a backup an hour
-later (see .github/workflows/wind.yml). Every run puts the site online again, so that the log is complete.
+Runs on GitHub every hour (see .github/workflows/wind.yml). ECMWF makes 4 forecasts a day. Every run puts the site online again, so that the log is complete.
 
 Output, in site/:
   manifest.json            which forecast this is, and the times it covers
   wind.js, spotinfo.json   copied from static/ (the overlay, and the wind each guide asks for)
-  log/                     a page showing every check, and any that failed or never ran
+  log/                     a page showing every check, and any that failed, and long gaps
   preview/                 a copy of the live map with the wind on it
   <run>/<n>/spots.bin      wind at each kite spot (n counts through the times)
   <run>/<n>/0_0_0.bin      the whole world, a point each 1 degree
