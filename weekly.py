@@ -6,33 +6,19 @@ The email is GitHub's own: .github/workflows/weekly.yml posts summary.md as a co
 import datetime as dt, json, pathlib, time, urllib.request
 
 SITE = "https://rapture-zone.github.io/wind/"
-SLOTS = [(2, 45), (3, 45), (9, 50), (10, 50), (14, 45), (15, 45), (21, 50), (22, 50)]  # UTC, as in wind.yml
 PERTH = dt.timezone(dt.timedelta(hours=8))
 TELL = "@Rapture-zone"  # the GitHub account to email
-LATE = 2 * 3600        # GitHub gets 2 hours to be late
+GAP = 10 * 3600        # checks are hourly, but GitHub often runs them hours late, so only a longer gap counts
 
 
 def when(t, f="%a %d %b, %I:%M%p"):
     return dt.datetime.fromtimestamp(t, PERTH).strftime(f).replace(" 0", " ").replace("AM", "am").replace("PM", "pm")
 
 
-def missed(rows, start, now):
-    """Automatic checks that were due and never ran."""
-    auto = sorted(r["t"] for r in rows if r["by"] == "schedule")
-    out = []
-    day = start // 86400 * 86400
-    while day < now:
-        for h, m in SLOTS:
-            t = day + h * 3600 + m * 60
-            if t < start or now <= t + LATE:
-                continue
-            hit = next((a for a in auto if t - 120 <= a < t + LATE), None)
-            if hit is None:
-                out.append(t)
-            else:
-                auto.remove(hit)
-        day += 86400
-    return out
+def gaps(rows, start, now):
+    """Stretches with no automatic check, as (from, to)."""
+    t = [start] + sorted(r["t"] for r in rows if r["by"] == "schedule" and r["t"] > start) + [now]
+    return [(a, b) for a, b in zip(t, t[1:]) if b - a > GAP]
 
 
 def report(rows, now):
@@ -41,12 +27,12 @@ def report(rows, now):
         return "Needs a look", ["The log could not be read, so the updates may have stopped."], []
     start = max(now - 7 * 86400, rows[0]["t"])
     week = [r for r in rows if r["t"] >= start]
-    gone = missed(rows, start, now)
+    gone = gaps(rows, start, now)
     new = [r for r in week if r["result"] == "new"]
     same = [r for r in week if r["result"] == "same"]
     bad = [r for r in week if r["result"] == "failed"]
     auto = [r["t"] for r in rows if r["by"] == "schedule"]
-    stopped = now - (auto[-1] if auto else rows[0]["t"]) > 9 * 3600
+    stopped = now - (auto[-1] if auto else rows[0]["t"]) > GAP
     if stopped:
         verdict = "Automatic checks have stopped"
     elif rows[-1]["result"] == "failed":
@@ -57,13 +43,13 @@ def report(rows, now):
     lines = [f"{plural(len(new), 'new forecast', 'new forecasts')} put on the map",
              f"{plural(len(same), 'check', 'checks')} found nothing new, which is normal",
              f"{plural(len(bad), 'check', 'checks')} failed",
-             f"{plural(len(gone), 'check', 'checks')} never ran"]
+             "No long gaps between automatic checks" if not gone else f"{plural(len(gone), 'long gap', 'long gaps')} with no automatic check, the longest {max(b - a for a, b in gone) // 3600} hours"]
     good = [r["t"] for r in rows if r["result"] != "failed"]
     lines.append("Last good check: " + (when(good[-1]) if good else "none"))
     if stopped:
         lines.append("To restart: open the Actions tab, choose Wind forecast, then press Enable workflow (or Run workflow)")
-    say = {"new": "New forecast", "same": "Nothing new", "failed": "Failed", "missed": "Never ran"}
-    full = sorted([(r["t"], say[r["result"]] + (f" ({r['note']})" if r.get("note") else "")) for r in week] + [(t, say["missed"]) for t in gone])
+    say = {"new": "New forecast", "failed": "Failed"}
+    full = sorted([(r["t"], say[r["result"]] + (f" ({r['note']})" if r.get("note") else "")) for r in week if r["result"] in say] + [(a, f"No automatic check for {(b - a) // 3600} hours") for a, b in gone])
     return verdict, lines, [f"{when(t)}: {what}" for t, what in full]
 
 
@@ -85,7 +71,7 @@ def main():
     if past.startswith(f"\n## {title}\n"):       # run again on the same day: replace that entry
         end = past.find("\n## ", 5)
         past = past[end:] if end > 0 else ""
-    log.write_text(f"{head}\n## {title}\n\n**{verdict}**\n\n{bullets}\n\nEvery check:\n\n" + "\n".join("- " + x for x in full) + "\n" + past)
+    log.write_text(f"{head}\n## {title}\n\n**{verdict}**\n\n{bullets}\n\nNew forecasts and problems:\n\n" + "\n".join("- " + x for x in full) + "\n" + past)
     print(pathlib.Path("summary.md").read_text())
 
 
