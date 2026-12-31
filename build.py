@@ -177,7 +177,7 @@ def preview():
     s = s.replace("map.setMaxBounds(AU_BOUNDS.pad(0.15));", "")
     s = s.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
     if "wind.js" not in s:
-        s = s.replace("</body>", '<script src="../wind.js"></script>\n</body>')
+        s = s.replace("</body>", f'<script src="../wind.js?{int(time.time())}"></script>\n</body>'   # the number stops browsers showing an old copy)
     (OUT / "preview").mkdir(parents=True, exist_ok=True)
     (OUT / "preview/index.html").write_text(s)
 
