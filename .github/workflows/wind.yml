@@ -2,8 +2,8 @@ name: Wind forecast
 on:
   schedule:
     # Just after each ECMWF release, then a backup an hour later. Times are UTC; Perth is 8 hours ahead.
-    - cron: "52 9,10,21,22 * * *"   # 5:52 and 6:52, evening and morning in Perth
-    - cron: "47 2,3,14,15 * * *"    # 10:47 and 11:47, morning and night in Perth
+    - cron: "53 9,10,21,22 * * *"   # 5:52 and 6:52, evening and morning in Perth
+    - cron: "48 2,3,14,15 * * *"    # 10:47 and 11:47, morning and night in Perth
   workflow_dispatch:
   push:
     branches: [main]
