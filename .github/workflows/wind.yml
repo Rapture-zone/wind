@@ -4,6 +4,11 @@ on:
     # Every hour. New forecasts land around 2:27, 9:34, 14:27 and 21:34 UTC, and GitHub can start checks hours late.
     - cron: "42 * * * *"
   workflow_dispatch:
+    inputs:
+      timer:   # cron-job.org ticks this every hour, because GitHub skips its own schedule
+        description: Started by the outside timer
+        type: boolean
+        default: false
   push:
     branches: [main]
 permissions:
@@ -34,8 +39,8 @@ jobs:
       - id: wind
         run: python -u build.py
         env:
-          EVENT: ${{ github.event_name }}
-      - if: steps.wind.outputs.result == 'new' || github.event_name != 'schedule'
+          EVENT: ${{ inputs.timer && 'schedule' || github.event_name }}
+      - if: steps.wind.outputs.result == 'new' || (github.event_name != 'schedule' && !inputs.timer)
         uses: actions/cache/save@v4
         with:
           path: data
