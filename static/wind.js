@@ -408,5 +408,8 @@ map.setMaxBounds([[-85,-1e4],[85,1e4]]);map.setMinZoom(2);
 map.on('moveend',()=>{const c=map.getCenter();if(Math.abs(c.lng)>180)map.setView([c.lat,wrap(c.lng+180,360)-180],map.getZoom(),{animate:false})});
 
 icon(0);takeSpots();
+// a guide can send people back to its own spot: ?spot=nsw/dees-corner
+{const q=new URLSearchParams(location.search).get('spot'),o=q&&spots.find(o=>o.url.replace(GUIDES,'').replace(/\/$/,'')==q.replace(/\/$/,''));
+  if(o){map.setView([o.lat,o.lon],11,{animate:false});const ring=L.circleMarker([o.lat,o.lon],{radius:16,color:'#f5792a',weight:3,fill:false,interactive:false,pane:'pane_spots'}).addTo(map);map.once('click',()=>ring.remove());o.m.once('click',()=>ring.remove())}}
 get('spotinfo.json').then(r=>r.json()).then(i=>{info=i}).catch(()=>{}).then(renew).then(()=>{box.hidden=false;wind_(true)}).catch(lost);
 })();
