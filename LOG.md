@@ -2,6 +2,30 @@
 
 One entry a week, newest first. Times are Perth time.
 
+## Week to Saturday 2 January 2027
+
+**Working, with a few hiccups**
+
+- 10 new forecasts put on the map
+- 62 checks found nothing new, which is normal
+- 0 checks failed
+- 1 long gap with no automatic check, the longest 16 hours
+- Last good check: Sat 2 Jan, 2:41am
+
+New forecasts and problems:
+
+- Wed 30 Dec, 5:28pm: No automatic check for 16 hours
+- Wed 30 Dec, 5:35pm: New forecast
+- Wed 30 Dec, 10:33pm: New forecast
+- Thu 31 Dec, 10:00am: New forecast
+- Thu 31 Dec, 11:06am: New forecast
+- Thu 31 Dec, 5:48pm: New forecast
+- Thu 31 Dec, 10:44pm: New forecast
+- Fri 1 Jan, 8:56am: New forecast
+- Fri 1 Jan, 11:49am: New forecast
+- Fri 1 Jan, 5:53pm: New forecast
+- Fri 1 Jan, 10:40pm: New forecast
+
 ## Week to Thursday 31 December 2026
 
 **Working, with a few hiccups**
