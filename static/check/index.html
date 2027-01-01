@@ -36,7 +36,7 @@ const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','W
 const STATE={wa:'Western Australia',nt:'Northern Territory',sa:'South Australia',qld:'Queensland',nsw:'New South Wales',vic:'Victoria',tas:'Tasmania'};
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(KEY+k);localStorage.setItem(KEY+k,v)}catch(e){return null}};
 let zoom=+pref('-zoom')||11,S=[],done={},order=[],at=0,a=0,b=180,any=false,pin=false,moved=false,RV=[],kind={},rev=false,ok={};
-try{ok=JSON.parse(localStorage.getItem(KEY+'-redo1')||'{}')}catch(e){} // the final review: spots looked at again
+try{ok=JSON.parse(localStorage.getItem(KEY+'-check14')||'{}')}catch(e){} // the final review: spots looked at again
 const NOTE={redo:'You asked to redo this one.',wide:'You set this one very wide, so it will say good in almost any wind. Is that right?',off:'The guide says an offshore wind is good here. You left it out. Is that right?',differs:'The guide doesn’t match yours. Save, and I’ll change the guide to match.'};
 try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(done));return true}catch(e){$('count').textContent='This browser won’t save your answers. Use Send before you close the page.';return false}};
@@ -79,16 +79,16 @@ for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{grab=null});
 $('ring').addEventListener('keydown',e=>{const k=e.target.dataset&&e.target.dataset.h,s={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(!s||!k)return;e.preventDefault();setEnd(k,(k=='a'?a:b)+s)});
 // ---- going through the spots ----
 function show(){
-  const s=S[order[at]];if(!s){$('name').textContent='All done here';$('says').textContent=rev?'That’s the redo done. Hand back, or press Send.':'Pick another list, or press Send.';$('guide').textContent=$('why').textContent='';$('ring').innerHTML='';return count()}
+  const s=S[order[at]];if(!s){$('name').textContent='All done here';$('says').textContent=rev?'That’s all of them checked. Hand back, or press Send.':'Pick another list, or press Send.';$('guide').textContent=$('why').textContent='';$('ring').innerHTML='';return count()}
   const v=done[s[0]];pin=!!(v&&v.pin);any=!!(v&&v.any);moved=false;
   if(v&&!v.any){a=v.a;b=v.b}else{a=snap(s[5]-90);b=snap(s[5]+90)}
   map.setView([s[3],s[4]],zoom,{animate:false});dot.setLatLng([s[3],s[4]]).addTo(map);
   $('name').textContent=s[1]+', '+s[2].toUpperCase()+((rev?ok[s[0]]:v)?' ✓':'');$('guide').textContent='Orange line, the guide: '+(s[6]||'nothing listed');
-  $('why').textContent=rev?NOTE[kind[s[0]]]:s[8].length&&!v?'Look closer: '+s[8].join(', and ')+'.':'';draw();count()}
+  $('why').textContent=rev?NOTE[kind[s[0]]]||kind[s[0]]:s[8].length&&!v?'Look closer: '+s[8].join(', and ')+'.':'';draw();count()}
 function count(){if(rev){const k=order.filter(i=>ok[S[i][0]]).length;$('count').textContent=`${k} of ${order.length} reviewed`;$('prog').firstChild.style.width=k/order.length*100+'%';return}const n=S.filter(s=>done[s[0]]).length,here=order.filter(i=>done[S[i][0]]).length;$('count').textContent=`${n} of ${S.length} set`+(order.length<S.length?`, ${here} of ${order.length} in this list`:'');$('prog').firstChild.style.width=n/S.length*100+'%'}
 function pickList(k){rev=k=='final';if(rev){order=RV.map(([g])=>S.findIndex(s=>s[0]==g));const f=order.findIndex(i=>!ok[S[i][0]]);at=f<0?order.length:f;return show()}const i=S.map((_,i)=>i),o=k=='all'?i:k=='look'?i.filter(i=>S[i][8].length):k=='todo'?i.filter(i=>!done[S[i][0]]):i.filter(i=>S[i][2]==k);order=o;at=0;const f=o.findIndex(i=>!done[S[i][0]]);if(f>0)at=f;show()}
 function next(){if(rev){let i=at+1;while(i<order.length&&ok[S[order[i]][0]])i++;if(i>=order.length){const f=order.findIndex(i=>!ok[S[i][0]]);i=f<0?order.length:f}at=i;return show()}let i=at+1;while(i<order.length&&done[S[order[i]][0]])i++;at=i<order.length?i:Math.max(0,order.findIndex(i=>!done[S[i][0]]));if(order.every(i=>done[S[i][0]]))at=order.length;show()}
-$('save').onclick=()=>{const s=S[order[at]];if(!s)return;done[s[0]]=any?{any:1}:{a,b};if(pin)done[s[0]].pin=1;if(rev){ok[s[0]]=1;try{localStorage.setItem(KEY+'-redo1',JSON.stringify(ok))}catch(e){}}if(keep())next()};
+$('save').onclick=()=>{const s=S[order[at]];if(!s)return;done[s[0]]=any?{any:1}:{a,b};if(pin)done[s[0]].pin=1;if(rev){ok[s[0]]=1;try{localStorage.setItem(KEY+'-check14',JSON.stringify(ok))}catch(e){}}if(keep())next()};
 $('skip').onclick=()=>{if(at<order.length-1){at++;show()}};$('back').onclick=()=>{if(at>0){at--;show()}};
 $('any').onclick=()=>{any=!any;draw()};$('pin').onclick=()=>{pin=!pin;draw()};
 $('list').onchange=e=>pickList(e.target.value);
@@ -103,9 +103,10 @@ $('load').onchange=e=>{const got=unpack(e.target.value),n=Object.keys(got).lengt
 $('ok').onclick=()=>{$('help').close();try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
 // the panel below grows and shrinks with its text, so keep the spot in the middle of the ring
 new ResizeObserver(()=>{map.invalidateSize({pan:false});const s=S[order[at]];if(s){map.setView([s[3],s[4]],map.getZoom(),{animate:false});draw()}}).observe($('stage'));
-Promise.all([fetch('spots.json').then(r=>r.json()),fetch('answers.txt?'+Date.now()).then(r=>r.ok?r.text():'').catch(()=>''),fetch('review.json').then(r=>r.json()).catch(()=>[])]).then(([d,t,v])=>{S=d;RV=v;kind=Object.fromEntries(v);done={...unpack(t),...done}; // what is on this device wins over what was sent before
+Promise.all([fetch('spots.json').then(r=>r.json()),fetch('answers.txt?'+Date.now()).then(r=>r.ok?r.text():'').catch(()=>''),fetch('review.json').then(r=>r.json()).catch(()=>[])]).then(([d,t,v])=>{S=d;RV=v;kind=Object.fromEntries(v);const sent=unpack(t);done={...sent,...done};for(const[g]of v)if(!ok[g]&&sent[g])done[g]=sent[g]; // a spot to check shows what is on the map now
+  // what is on this device wins over what was sent before
 
-  const n=k=>S.filter(s=>s[2]==k).length;$('list').innerHTML=(RV.length?`<option value="final">Redo the compass (${RV.length})</option>`:'')+`<option value="all">All ${S.length} spots</option><option value="look">Look closer first (${S.filter(s=>s[8].length).length})</option><option value="todo">Not set yet</option>`+Object.keys(STATE).map(k=>`<option value="${k}">${STATE[k]} (${n(k)})</option>`).join('');
+  const n=k=>S.filter(s=>s[2]==k).length;$('list').innerHTML=(RV.length?`<option value="final">Changes to check (${RV.length})</option>`:'')+`<option value="all">All ${S.length} spots</option><option value="look">Look closer first (${S.filter(s=>s[8].length).length})</option><option value="todo">Not set yet</option>`+Object.keys(STATE).map(k=>`<option value="${k}">${STATE[k]} (${n(k)})</option>`).join('');
   $('names').innerHTML=S.map(s=>`<option value="${s[1].replace(/&/g,'&amp;').replace(/"/g,'&quot;')}, ${s[2].toUpperCase()}">`).join('');
   pickList(RV.length?'final':'all');let seen;try{seen=localStorage.getItem(KEY+'-seen')}catch(e){}if(!seen)$('help').showModal()}).catch(()=>{$('name').textContent='The spots did not load. Reload the page to try again.'});
 </script></body></html>
