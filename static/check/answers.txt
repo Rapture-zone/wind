@@ -39,7 +39,7 @@ wa/leighton-beach 210-0
 wa/mandalay-beach 120-270
 wa/mauritius-beach 250-60
 wa/mesa 230-25
-wa/mildura-wreck 60-120
+wa/mildura-wreck 305-105
 wa/milligan-island 195-0
 wa/milyering 210-20
 wa/oyster-stacks 200-20
@@ -131,7 +131,7 @@ sa/piccaninnie-ponds 110-280
 vic/point-addis 85-250
 vic/point-danger 85-215
 vic/point-henry 250-100
-vic/point-impossible 70-255
+vic/point-impossible 70-245
 vic/point-lonsdale 125-270
 vic/warrnambool 125-270
 vic/portarlington 275-85
@@ -674,15 +674,15 @@ sa/back-beach 170-325
 sa/baird-bay 180-340
 sa/bird-islands 235-50
 sa/black-point 20-180
-sa/black-rocks 170-335
+sa/black-rocks 170-345
 sa/browns-beach 250-5
 sa/cactus-beach 130-295
-sa/cape-jaffa 195-60
+sa/cape-jaffa 195-40
 sa/sultana-point 15-220
 sa/chinamans-hat 100-235
 sa/clinton 35-175
 sa/coorong-lookout 135-275
-sa/corny-point 310-145
+sa/corny-point 310-115
 sa/cowrie-island 170-315
 wa/eucla 80-230
 sa/elliston 170-265
@@ -696,7 +696,7 @@ sa/gull-rock 195-355
 sa/haycock-point 210-20
 sa/flaherty-beach 250-55
 sa/hove 175-345
-sa/ilfracombe-road 170-330
+sa/ilfracombe-road 180-340
 sa/kingston 225-5
 sa/largs-beach 205-0
 sa/lolo-beach 115-210
@@ -716,7 +716,7 @@ sa/port-gibbon 90-245
 sa/port-hughes 215-10
 sa/port-lincoln 30-255
 sa/port-neill 40-200
-sa/port-paterson 125-280
+sa/port-paterson 145-280
 sa/port-vincent 30-180
 sa/robe 215-35
 sa/sheringa-beach 135-290
@@ -733,6 +733,6 @@ sa/wauraltee-beach 185-335
 sa/whyalla 85-225
 nt/buffalo-creek 305-80
 nt/lee-point 285-65
-nt/rapid-creek 260-40
+nt/rapid-creek 250-40
 sa/blackfellows-caves 135-275
 nsw/shellharbour-south-beach 25-155
