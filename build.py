@@ -33,6 +33,7 @@ def pick(now, run):
     """Forecast steps from just before now to AHEAD hours after it."""
     age = (now - run).total_seconds() / 3600
     first = max(STEP, int(age // STEP) * STEP)   # gusts start at the first step, not at 0
+    first = max(STEP, first - STEP)  # one more, so a card can start at the fixed time before now
     return list(range(first, int((age + AHEAD) // STEP) * STEP + 1, STEP))
 
 

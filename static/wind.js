@@ -251,7 +251,7 @@ const css=document.createElement('style');css.textContent=`
 #kw-play{width:48px;height:44px;border-radius:22px;border:0;background:#ffa75d;flex:none;padding:0}#kw-play svg{width:16px;height:16px;fill:#012a4a;display:block;margin:auto}
 #kw-track{flex:1;position:relative;padding:26px 0 18px}#kw-t{display:block;width:100%;height:24px;accent-color:#012a4a;margin:0;cursor:pointer}
 #kw-when{position:absolute;top:0;background:#012a4a;color:#fff;border-radius:12px;padding:2px 10px;font-weight:600;font-size:14px;line-height:20px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
-#kw-hrs span{position:absolute;bottom:0;transform:translateX(-50%);font-size:13px;line-height:16px;color:#47606f;white-space:nowrap}#kw-hrs span:first-child{transform:none}#kw-hrs span:last-child{transform:translateX(-100%)}
+#kw-hrs span{position:absolute;bottom:0;transform:translateX(-50%);font-size:13px;line-height:16px;color:#47606f;white-space:nowrap}#kw-hrs span:first-child{transform:none}
 #kw-key{position:fixed;left:10px;bottom:94px;z-index:1040;background:#fffffff0;border-radius:8px;padding:6px 10px;font-size:13px;max-width:calc(100% - 20px);pointer-events:none}
 #kw-key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}#kw-key .names{display:flex;gap:12px;margin-bottom:3px;white-space:nowrap}
 #kw-key .bar{height:14px;border-radius:7px;margin-right:26px}#kw-key .ticks{height:18px;position:relative;margin-right:26px}#kw-key .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}#kw-key .ticks span:first-child{transform:none}#kw-key .ticks span:last-child{transform:translateX(-8px)}#kw-key .iso{width:0;min-width:100%}
@@ -259,7 +259,7 @@ const css=document.createElement('style');css.textContent=`
 #kw-card h2{font-size:22px;line-height:1.15;margin:0 48px 2px 0;overflow-wrap:anywhere}#kw-card h3{font-size:15px;margin:12px 0 2px}#kw-card p{margin:0 0 10px;font-size:15px}#kw-card .sub{color:#47606f}
 #kw-x{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;font-size:26px!important;line-height:1}
 #kw-card .now{margin:10px 0}#kw-card .now b{font-size:44px;line-height:1}
-#kw-card .day{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;text-align:center;font-size:13px;margin:4px 0 12px}#kw-card .day div{padding:4px 0;border-radius:6px}#kw-card .day .on{background:#e3eef5}#kw-card .day i{display:block;width:12px;height:12px;border-radius:50%;margin:6px auto}
+#kw-card h3 .sub{font-size:13px;font-weight:400;white-space:nowrap}#kw-card .day{display:block;width:calc(100% + 20px);margin:8px -10px 2px;text-anchor:middle;font-size:12.5px}#kw-card .day path{fill:none;stroke-linecap:round}#kw-card .day .a{fill:#012a4a}#kw-card .day .t{fill:#47606f}#kw-card .day .k{font-size:16px;font-weight:600;fill:#10222e}#kw-card .day .n{font-size:13px;font-weight:600;fill:#10222e}#kw-card .lines{display:flex;gap:18px;justify-content:center;font-size:13px;margin:0 0 12px}#kw-card .lines span{display:flex;align-items:center;gap:6px}#kw-card .lines i{width:20px;border-top:2px solid #012a4a}#kw-card .lines span+span i{border-color:#ffac6b}
 #kw-card .rate{display:flex;align-items:center;gap:12px;margin:10px 0}#kw-card .rate svg{width:64px;height:64px;flex:none}#kw-card .rate img{width:150px;height:auto;flex:none;margin-left:-4px}#kw-card .rate b{display:block;font-size:24px;line-height:1.15}
 #kw-card .near{list-style:none;margin:4px 0 0;padding:0}#kw-card .near button{width:100%;min-height:44px;text-align:left;background:none;border:0;border-top:1px solid #cfdbe3;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:15px;padding:0}
 #kw-card dl{margin:0 0 10px;font-size:15px}#kw-card dl div{display:flex;gap:10px;padding:5px 0;border-top:1px solid #cfdbe3}#kw-card dt{flex:0 0 44px;font-weight:600}#kw-card dd{margin:0}
@@ -275,13 +275,20 @@ const css=document.createElement('style');css.textContent=`
 document.head.append(css);
 const box=document.createElement('div');box.className='kw';box.hidden=true;box.innerHTML=`<div id="kw-key"></div><section id="kw-card" hidden aria-live="polite"></section>
 <div id="kw-bar"><div id="kw-btns"><button id="kw-on">Wind</button><button id="kw-shade" aria-pressed="true">Shading</button><button id="kw-arrow" aria-pressed="true">Arrows</button><button id="kw-iso" aria-pressed="false">Isobars</button></div>
-<div id="kw-time"><button id="kw-play"></button><div id="kw-track"><div id="kw-when"></div><input type="range" id="kw-t" min="0" max="24" value="0" aria-label="Hours from now"><div id="kw-hrs" aria-hidden="true"></div></div></div></div>`;
+<div id="kw-time"><button id="kw-play"></button><div id="kw-track"><div id="kw-when"></div><input type="range" id="kw-t" min="0" max="24" step="any" value="0" aria-label="Hours from now"><div id="kw-hrs" aria-hidden="true"></div></div></div></div>`;
 document.body.append(box);
 
-const at=h=>new Date((now+h*3600)*1000);
+const at=h=>new Date(Math.round(now+h*3600)*1000);
 // times on the slider are the viewer's own; times on a card are the ones at that spot (z is its time zone)
 const hm=(h,z,m)=>at(h).toLocaleTimeString([],{hour:'numeric',minute:m,timeZone:z});
-const clock=(h,z)=>hm(h,z).replace(/\s/g,''),when=(h,z)=>h?at(h).toLocaleDateString([],{weekday:'short',timeZone:z})+' '+hm(h,z):'Now';
+// a place's own clock, in seconds, and hm with the minutes only when there are some
+const local=(h,z)=>Date.parse(at(h).toLocaleString('en-US',{timeZone:z,hourCycle:'h23'})+' UTC')/1000;
+const tidy=(h,z)=>hm(h,z,local(h,z)%3600?'2-digit':undefined);
+const clock=(h,z)=>tidy(h,z).replace(/\s/g,''),when=(h,z)=>h?at(h).toLocaleDateString([],{weekday:'short',timeZone:z})+' '+tidy(h,z):'Now';
+// fixed times on that clock, every so many hours, as hours from now: the first is the one at or before now
+const fixed=(every,z,to)=>{const s=every*3600,a=[];for(let h=-(local(0,z)%s)/3600;h<=to+.001;h+=every)a.push(h);return a};
+// where the slider can stop: now, then every full hour
+const stops=()=>[0,...fixed(1,undefined,last).filter(h=>h>.2)];
 const ZONES={wa:'Perth',nt:'Darwin',sa:'Adelaide',qld:'Brisbane',nsw:'Sydney',vic:'Melbourne',tas:'Hobart','nsw/kirra':'Brisbane','wa/eucla':'Eucla'};
 let zones=null; // the time zone lookup, only fetched for a pin that isn't one of our spots
 const loadZones=()=>zones||(zones=new Promise((yes,no)=>{const e=document.createElement('script');e.src=HOME+'tz.js';e.onload=yes;e.onerror=no;document.head.append(e)}).catch(()=>{zones=null}));
@@ -297,6 +304,21 @@ const gap=n=>{const m=Math.round(Math.abs(n)*60),H=m/60|0,M=m%60;return[H&&H+(H>
 const km=(a,b)=>{const x=wrap(b.lon-a.lon+180,360)-180;return 111.2*Math.hypot(x*Math.cos((a.lat+b.lat)/2*R),b.lat-a.lat)};
 const near=(o,list,n)=>list.filter(x=>x!==o).map(x=>[km(o,x),x]).sort((a,b)=>a[0]-b[0]).slice(0,n);
 const kms=d=>d<10?d.toFixed(1)+' km':Math.round(d)+' km',small=()=>innerWidth<=700;
+// the day at a glance: fixed times with a dot and the knots, then fine lines for wind and gusts, and an arrow at the time on show
+function day(o,z,off){
+  const T=fixed(3,z,24).slice(0,9),X=h=>16+(h-T[0])/3*38.5,Y=k=>122-1.5*Math.min(k,40);
+  const P=T.map(h=>({h,x:X(h),q:h>last||now+h*3600<F.times[0]-60?null:rate(o,h)})),L=P.filter(p=>p.q);if(L.length<2)return'';
+  const curve=f=>L.map((p,i)=>{const y=Y(f(p.q.w)).toFixed(1),x=p.x.toFixed(1);if(!i)return`M${x} ${y}`;const m=((L[i-1].x+p.x)/2).toFixed(1);return`C${m} ${Y(f(L[i-1].q.w)).toFixed(1)} ${m} ${y} ${x} ${y}`}).join('');
+  // how high the wind line is under the arrow
+  const ax=Math.max(L[0].x,Math.min(L[L.length-1].x,X(hour))),e=Math.max(1,L.findIndex(p=>p.x>=ax)),a=L[e-1],b=L[e];let lo=0,hi=1;
+  for(let i=0;i<20;i++){const t=(lo+hi)/2;if(1.5*t-1.5*t*t+t*t*t<(ax-a.x)/(b.x-a.x))lo=t;else hi=t}
+  const ay=Y(a.q.w.k)+(Y(b.q.w.k)-Y(a.q.w.k))*lo*lo*(3-2*lo)+5,name=hour?clock(hour,z):'Now',deep=Math.max(ay+30,Math.max(...L.map(p=>Y(p.q.w.k)))+5);
+  return`<h3>Next 24 hours, ${z?'local time':'your time'}${off?` <span class="sub">${gap(off)}</span>`:''}</h3>
+<svg class="day" viewBox="0 0 340 ${Math.ceil(deep)}" role="img" aria-label="${L.map(p=>`${clock(p.h,z)} ${Math.round(p.q.w.k)} knots, gusts ${Math.round(p.q.w.g)}`).join('. ')}">${P.map(p=>`<text class="t" x="${p.x}" y="12">${clock(p.h,z)}</text>`+(p.q?`<circle cx="${p.x}" cy="28" r="${p.q.r=='pub'||p.q.r=='foil'?5.8:6.5}" fill="${RATE[p.q.r][1]}"${p.q.r=='pub'||p.q.r=='foil'?' stroke="#012a4a" stroke-width="1.4"':''}/><text class="k" x="${p.x}" y="55">${Math.round(p.q.w.k)}</text>`:'')).join('')}
+<path d="${curve(w=>w.g)}" stroke="#ffac6b" stroke-width="1.4"/><path d="${curve(w=>w.k)}" stroke="#012a4a"/>
+<path class="a" d="M${(ax-5.5).toFixed(1)} ${(ay+11).toFixed(1)}h11L${ax.toFixed(1)} ${ay.toFixed(1)}Z"/><text class="n" x="${Math.max(18,Math.min(322,ax)).toFixed(1)}" y="${(ay+25).toFixed(1)}">${name}</text></svg>
+<div class="lines sub"><span><i></i>Wind</span><span><i></i>Gusts</span></div>`;
+}
 function show(){
   const o=sel,c=$('card'),top=c.scrollTop;c.hidden=!o;$('key').style.visibility=o&&small()?'hidden':'';if(!o)return;
   const spot=!!o.m,i=o.info||{},t=rate(o,hour),z=zone(o),off=ahead(z);
@@ -305,15 +327,13 @@ function show(){
   if(!t)h+='<p>Getting the wind here…</p>';
   else{
     const w=t.w;h+=`<div class="now"><b>${Math.round(w.k)}</b> knots from the ${dir(w.from)}<br><span class="sub">${when(hour,z)}${off?hour?' there':', '+hm(0,z,'2-digit')+' there':''}, gusts ${Math.round(w.g)}</span></div>`;
-    let n=hour+1;const good=t.r=='foil'?['send']:['send','foil'];while(n<=last&&!good.includes((rate(o,n)||{}).r))n++;
-    const next=t.r=='send'||i.ban?'':n<=last?({pub:' Try again ',foil:' More wind from '}[t.r]||' Easier from ')+when(n,z)+'.':t.r!='pub'?'':' Nothing better in the next '+last+' hours.';
+    const good=t.r=='foil'?['send']:['send','foil'],n=fixed(1,z,last).find(n=>n>hour+.2&&good.includes((rate(o,n)||{}).r));
+    const next=t.r=='send'||i.ban?'':n!=null?({pub:' Try again ',foil:' More wind from '}[t.r]||' Easier from ')+when(n,z)+'.':t.r!='pub'?'':' Nothing better in the next '+last+' hours.';
     h+=`<div class="rate">${t.r=='send'?`<img src="${HOME}send.png" alt="Rapture kiteboarder riding">`:pic(t.r)}<div><b>${t.name||(t.r=='pub'?'Pub':RATE[t.r][0])}</b>${esc(t.why+next)}</div></div>`;
+    h+=day(o,z,off);
     if(i.wind)h+='<dl>'+[['Wind',i.wind],['Tide',i.tide],['Skill',i.skill]].filter(x=>x[1]).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')+'</dl>';
     if(i.warn)h+=`<p class="warn">${esc(i.warn)}</p>`;
     h+=`<p class="sub">${i.ban||i.dirs&&i.dirs.length?'':'Rated on strength only, so check the wind isn’t offshore. '}It’s a hint, not a safety call.${o.url?' This is the ECMWF forecast. The Windy forecast in the guide can use a different model, so the numbers may differ a little.':''}</p>`;
-    h+='<h3>Next 24 hours, '+(z?'local time':'your time')+'</h3>'+(off?`<p class="sub">${gap(off)[0].toUpperCase()+gap(off).slice(1)}</p>`:'')+'<div class="day">';
-    for(let k=0;k<=last;k+=3){const q=rate(o,k);h+=`<div class="${Math.abs(k-hour)<1.5?'on':''}">${k?clock(k,z):'Now'}${q?`<i style="${swatch(q.r)}"></i><b>${Math.round(q.w.k)}</b>`:''}</div>`}
-    h+='</div>';
   }
   if(!spot)h+='<p class="warn">Not one of our spots, so nobody has checked it for water, rocks, swimmers or local rules.</p>';
   const list=near(o,spots,3).filter(x=>x[0]<1500);
@@ -327,7 +347,7 @@ function pick(o){
   if(o&&!o.m)mark=L.circleMarker([o.lat,o.lon],{radius:8,color:'#10222e',weight:3,fillColor:'#fff',fillOpacity:1,interactive:false,pane:'pane_spots'}).addTo(map);
   show();if(!o)return;clear(o);
   // the next 24 hours for this place
-  const jobs=[],[a]=times(0),[b]=times(last);
+  const jobs=[],[a]=times(-3),[b]=times(last);
   for(let n=a;n<=b+1;n++)jobs.push(o.i>=0?dots(n):tile(n,2,Math.min(8,(90-o.lat)/20|0),wrap(o.lon+180,360)/20|0));
   Promise.allSettled(jobs).then(()=>{if(sel==o)show()});
 }
@@ -347,13 +367,13 @@ function key(){
 }
 const along=q=>`calc(8px + (100% - 16px) * ${q})`; // the time travels with the handle
 function label(){const e=$('when'),q=hour/last;e.textContent=when(hour);e.style.left=along(q);e.style.transform=`translateX(${-q*100}%)`;$('t').value=hour;$('t').setAttribute('aria-valuetext',when(hour))}
-function slider(){$('t').max=last;$('hrs').innerHTML=Array.from({length:Math.floor(last/3)+1},(_,i)=>i*3).map(h=>`<span class="${h%6?'o':''}" style="left:${along(h/last)}">${h?clock(h):'Now'}</span>`).join('');label()}
+function slider(){$('t').max=last;const T=fixed(3,undefined,last).filter(h=>h>(small()?4:2)&&h<last-1);$('hrs').innerHTML=[0,...T].map(h=>`<span class="${h&&local(h)/3600%6?'o':''}" style="left:${along(h/last)}">${h?clock(h):'Now'}</span>`).join('');label()}
 function draw(){spots.forEach(o=>paint(o));for(const l of[shade,flow])if(map.hasLayer(l))l.blow();if(map.hasLayer(isoLayer))isoLayer.draw();if(sel)show()}
 function setHour(h){hour=h;label();return refresh()}
 const icon=p=>{$('play').innerHTML=p?'<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>':'<svg viewBox="0 0 16 16"><path d="M3 1l11 7-11 7z"/></svg>';$('play').setAttribute('aria-label',p?'Pause':'Play the next 24 hours')};
 function stop(){clearTimeout(timer);timer=0;icon(0)}
-function step(){const h=(hour+1)%(last+1);setHour(h).then(()=>{if(timer)timer=setTimeout(step,900)});fetchView(Math.min(last,h+3))} // waits for the next hour to arrive
-$('t').oninput=e=>{stop();setHour(+e.target.value)};
+function step(){const S=stops(),h=S.find(h=>h>hour+.01)||0;setHour(h).then(()=>{if(timer)timer=setTimeout(step,900)});fetchView(Math.min(last,h+3))} // waits for the next hour to arrive
+$('t').oninput=e=>{stop();const v=+e.target.value;setHour(stops().reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a))}; // settles on a full hour
 $('play').onclick=()=>{if(timer)return stop();icon(1);timer=setTimeout(step,1)};
 addEventListener('keydown',e=>{if(e.key=='Escape'&&sel)pick(null)});
 
@@ -372,7 +392,7 @@ $('on').onclick=()=>wind_(!on);
 map.on('moveend',()=>{if(on)refresh()});// full colour close in, softer zoomed out so the land shows through
 const soften=()=>{map.getPane('kw-shade').style.opacity=Math.min(1,Math.max(.75,.75+(map.getZoom()-4)*.0834))};map.on('zoomend',soften);soften();
 map.on('zoomend',()=>{if(on)spots.forEach(o=>paint(o))});
-function clockNow(){now=Math.floor(Date.now()/1000);last=Math.min(24,Math.floor((F.times[F.times.length-1]-now)/3600))}
+function clockNow(){const then=now+hour*3600;now=Math.floor(Date.now()/1000);if(hour)hour=Math.max(0,(then-now)/3600);if(hour<.2)hour=0;last=Math.min(24,Math.floor((F.times[F.times.length-1]-now)/3600))}
 let checking=null;
 function renew(){return checking||(checking=get('manifest.json').then(r=>r.json()).then(f=>{
   if(f.times[f.times.length-1]-Date.now()/1000<6*3600)throw Error('the forecast has run out');
