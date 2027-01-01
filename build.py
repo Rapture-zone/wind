@@ -180,6 +180,8 @@ def preview():
     # names tried here before they go on the live map
     names = {}   # such as "vic/point-impossible/": "Point Impossible Beach"
     s = re.sub(r'(<script src="[^"]*spotsspota_all_1\.js"></script>)', lambda m: m[1] + "\n<script>for(const f of json_spotsspota_all_1.features)for(const[u,n]of Object.entries(" + json.dumps(names) + "))if(String(f.properties.url).endsWith('/'+u))f.properties.name=n</script>", s)
+    # being tried here: no box of states in the top right corner
+    s = re.sub(r"var layersControl = .*?(?=// Fit to data bounds)", "", s, flags=re.S)
     # the test map runs wind-test.js, so changes can be looked at before they are copied to wind.js, which the live map runs
     s = re.sub(r'<script src="[^"]*/wind\.js[^"]*"></script>\s*', "", s)
     s = s.replace("</body>", f'<script src="../wind-test.js?{int(time.time())}"></script>\n</body>')   # the number stops browsers showing an old copy
