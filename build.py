@@ -171,18 +171,6 @@ def spots():
     return json.loads(s[s.index("{"):s.rindex("}") + 1])["features"]
 
 
-INSTAGRAM = """// Instagram button, top right
-var insta = L.control({position:'topright'});
-insta.onAdd = function(){
-  var box = L.DomUtil.create('div','leaflet-bar');
-  box.innerHTML = '<a href="https://www.instagram.com/kitingspots/" target="_blank" rel="noopener" aria-label="Rapture on Instagram, opens in a new tab" style="display:flex;align-items:center;gap:7px;width:auto;height:32px;padding:0 11px;color:#002a4a;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap"><span class="fa fa-camera" aria-hidden="true"></span>Instagram</a>';
-  L.DomEvent.disableClickPropagation(box);
-  return box;
-};
-insta.addTo(map);
-"""
-
-
 def preview():
     """A copy of the live map with the wind on it, for trying changes out."""
     s = live("index.html")
@@ -192,8 +180,6 @@ def preview():
     # names tried here before they go on the live map
     names = {}   # such as "vic/point-impossible/": "Point Impossible Beach"
     s = re.sub(r'(<script src="[^"]*spotsspota_all_1\.js"></script>)', lambda m: m[1] + "\n<script>for(const f of json_spotsspota_all_1.features)for(const[u,n]of Object.entries(" + json.dumps(names) + "))if(String(f.properties.url).endsWith('/'+u))f.properties.name=n</script>", s)
-    # being tried here: an Instagram button in the top right corner
-    s = s.replace("// Fit to data bounds", INSTAGRAM + "\n// Fit to data bounds", 1)
     # the test map runs wind-test.js, so changes can be looked at before they are copied to wind.js, which the live map runs
     s = re.sub(r'<script src="[^"]*/wind\.js[^"]*"></script>\s*', "", s)
     s = s.replace("</body>", f'<script src="../wind-test.js?{int(time.time())}"></script>\n</body>')   # the number stops browsers showing an old copy
