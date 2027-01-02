@@ -333,7 +333,7 @@ function show(){
     const w=t.w;h+=`<div class="now"><b>${Math.round(w.k)}</b> knots from the ${dir(w.from)}<br><span class="sub">${when(hour,z)}${off?hour?' there':', '+hm(0,z,'2-digit')+' there':''}, gusts ${Math.round(w.g)}</span></div>`;
     const good=t.r=='foil'?['send']:['send','foil'],n=fixed(1,z,last).find(n=>n>hour+.2&&good.includes((rate(o,n)||{}).r));
     const next=t.r=='send'||i.ban?'':n!=null?({pub:' Try again ',foil:' More wind from '}[t.r]||' Easier from ')+when(n,z)+'.':t.r!='pub'?'':' Nothing better in the next '+last+' hours.';
-    h+=`<div class="rate">${t.r=='send'?`<img src="${HOME}send.png" alt="Rapture kiteboarder riding">`:pic(t.r)}<div><b>${t.name||(t.r=='pub'?'Pub':RATE[t.r][0])}</b>${esc(t.why+next)}</div></div>`;
+    h+=`<div class="rate">${t.r=='send'||t.r=='foil'?`<img src="${HOME}${t.r}.png" alt="Rapture kiteboarder ${t.r=='foil'?'on a foil':'riding'}">`:pic(t.r)}<div><b>${t.name||(t.r=='pub'?'Pub':RATE[t.r][0])}</b>${esc(t.why+next)}</div></div>`;
     h+=day(o,z,off);
     if(i.wind)h+='<dl>'+[['Wind',i.wind],['Tide',i.tide],['Skill',i.skill]].filter(x=>x[1]).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')+'</dl>';
     if(i.warn)h+=`<p class="warn">${esc(i.warn)}</p>`;
