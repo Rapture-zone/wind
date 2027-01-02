@@ -10,7 +10,7 @@ ECMWF issues 4 forecasts a day. A free timer on cron-job.org starts a check at 4
 - `static/spotinfo.json` holds the wind, tide and skill from each spot guide
 - `/check/` is the page for setting which winds work at each spot
 - `/log/` shows every check, and any that failed, and long gaps
-- `weekly.py` adds the week to `LOG.md` every Friday at 7:15pm Perth time, and posts a summary that GitHub emails out
+- `weekly.py` adds the week to `LOG.md` every Friday at about 6:40pm Perth time (the hourly timer starts it; GitHub's own timer is the backup), and posts a summary that GitHub emails out
 - `/preview/` is the test map. Changes are tried there first, in `wind-test.js`, and only copied to `wind.js` once approved
 
 If updates stop, check `/log/` first, then the "Kite wind" job on cron-job.org. Its GitHub key is called "Wind timer".

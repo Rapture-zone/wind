@@ -59,3 +59,14 @@ jobs:
         uses: actions/deploy-pages@v4
       - if: steps.wind.outputs.result == 'failed'   # shows a red cross on GitHub
         run: exit 1
+  weekly:   # the timer's Friday 6:40pm (Perth) run also sends the weekly report
+    if: inputs.timer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%u%H)" = 510 ]; then gh workflow run weekly.yml --ref main -R "$GITHUB_REPOSITORY"; else echo "Not Friday evening in Perth"; fi

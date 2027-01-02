@@ -1,11 +1,13 @@
 name: Weekly wind report
 on:
   schedule:
-    - cron: "16 11 * * 5"   # Friday 7:15pm in Perth
+    - cron: "16 11 * * 5"   # backup only: sends if the timer in wind.yml missed its Friday 6:40pm (Perth) run
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [weekly.py, .github/workflows/weekly.yml]
+    inputs:
+      quiet:
+        description: Try it out without saving or emailing anything
+        type: boolean
+        default: false
 permissions:
   contents: write
   issues: write
@@ -17,8 +19,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: python3 weekly.py
+      - name: See if this week's report has gone already
+        id: sent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=LOG.md&per_page=1" -q '.[0].commit.committer.date')
+          age=$(( $(date +%s) - $(date -d "$last" +%s) ))
+          echo "Last report was $((age / 3600)) hours ago"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$age" -lt 86400 ]; then echo "skip=yes" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.sent.outputs.skip != 'yes'
+        run: python3 weekly.py
       - name: Save the week to LOG.md
+        if: steps.sent.outputs.skip != 'yes' && !inputs.quiet
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -27,6 +40,7 @@ jobs:
           git pull --rebase origin main
           git push
       - name: Post the summary, which GitHub emails out
+        if: steps.sent.outputs.skip != 'yes' && !inputs.quiet
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
