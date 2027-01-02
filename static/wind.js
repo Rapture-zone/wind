@@ -29,7 +29,9 @@ let F=null,on=false,hour=0,last=24,now=0,sel=null,timer=0,showIso=false,info={},
 let store=[]; // store[time][level][tile]
 const STEP=[1,.3,.1],KN=1.9438;
 const asked=new Map();
-async function get(f){const r=await fetch(HOME+f);if(!r.ok)throw Error(f+' '+r.status);return r}
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+// a dropped file is asked for again twice before giving up. A missing one (404) means a newer forecast has replaced it
+async function get(f,o,tries=3){try{const r=await fetch(HOME+f,o);if(!r.ok)throw Error(f+' '+r.status);return r}catch(e){if(tries<2||/ 404$/.test(e.message))throw e;await pause(tries==3?500:1500);return get(f,o,tries-1)}}
 async function unzip(f){const r=await get(f);return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
 function rows(d,w){for(let i=0;i<d.length;i+=w)for(let j=i+1;j<i+w;j++)d[j]+=d[j-1];return d} // files hold the change from point to point
 function load(n,file,done){
@@ -79,8 +81,10 @@ function fetchView(h){
   }
   return Promise.allSettled(want);
 }
+// true once the wind either side of an hour has arrived, for the map and for the spots
+const ready=h=>{const[n]=times(h);return[n,n+1].every(t=>store[t]&&store[t][0][0]&&store[t][3])};
 let turn=0;
-function refresh(){if(!on||!F)return Promise.resolve();const me=++turn;return fetchView(hour).then(()=>{if(me==turn&&on)draw()})}
+function refresh(){if(!on||!F)return Promise.resolve();const me=++turn;return fetchView(hour).then(()=>{if(me!=turn||!on)return;draw();if(!ready(hour))setTimeout(()=>{if(me==turn)refresh()},3000)})} // never leave the map blank: keep asking
 
 // ---- THE RULES. Knots, and how the wind meets the beach. Change them here. ----
 // Which way the wind meets the beach, from the way the beach faces (b) and where the wind is from.
@@ -372,7 +376,9 @@ function draw(){spots.forEach(o=>paint(o));for(const l of[shade,flow])if(map.has
 function setHour(h){hour=h;label();return refresh()}
 const icon=p=>{$('play').innerHTML=p?'<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>':'<svg viewBox="0 0 16 16"><path d="M3 1l11 7-11 7z"/></svg>';$('play').setAttribute('aria-label',p?'Pause':'Play the next 24 hours')};
 function stop(){clearTimeout(timer);timer=0;icon(0)}
-function step(){const S=stops(),h=S.find(h=>h>hour+.01)||0;setHour(h).then(()=>{if(timer)timer=setTimeout(step,900)});fetchView(Math.min(last,h+3))} // waits for the next hour to arrive
+// waits on the hour it shows until the next one has arrived, so the map never goes blank
+function step(){const S=stops(),h=S.find(h=>h>hour+.01)||0,me=timer;fetchView(h).then(()=>{if(timer!=me)return;if(!ready(h)){timer=setTimeout(step,1000);return}
+  setHour(h).then(()=>{if(timer==me)timer=setTimeout(step,900)});fetchView(Math.min(last,h+3))})}
 $('t').oninput=e=>{stop();const v=+e.target.value;setHour(stops().reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a))}; // settles on a full hour
 $('play').onclick=()=>{if(timer)return stop();icon(1);timer=setTimeout(step,1)};
 addEventListener('keydown',e=>{if(e.key=='Escape'&&sel)pick(null)});
@@ -394,11 +400,11 @@ const soften=()=>{map.getPane('kw-shade').style.opacity=Math.min(1,Math.max(.75,
 map.on('zoomend',()=>{if(on)spots.forEach(o=>paint(o))});
 function clockNow(){const then=now+hour*3600;now=Math.floor(Date.now()/1000);if(hour)hour=Math.max(0,(then-now)/3600);if(hour<.2)hour=0;last=Math.min(24,Math.floor((F.times[F.times.length-1]-now)/3600))}
 let checking=null;
-function renew(){return checking||(checking=get('manifest.json').then(r=>r.json()).then(f=>{
+function renew(){return checking||(checking=get('manifest.json',{cache:'no-cache'}).then(r=>r.json()).then(f=>{
   if(f.times[f.times.length-1]-Date.now()/1000<6*3600)throw Error('the forecast has run out');
   if(!F||F.run!=f.run||F.resol!=f.resol){F=f;store=[];asked.clear();isoKey='';matchSpots()}
   clockNow();hour=Math.min(hour,last);slider();return refresh()
-}).finally(()=>{setTimeout(()=>{checking=null},60000)}))}
+}).finally(()=>{setTimeout(()=>{checking=null},10000)}))}
 const lost=e=>{console.warn('Wind:',e.message);if(!F||F.times[F.times.length-1]-Date.now()/1000<6*3600){wind_(false);box.hidden=true}};
 setInterval(()=>{if(!document.hidden)renew().then(()=>{box.hidden=false},lost)},20*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&F&&Date.now()/1000-now>1200)renew().then(()=>{box.hidden=false},lost)});
