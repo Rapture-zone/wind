@@ -238,7 +238,7 @@ function takeSpots(){
 }
 function matchSpots(){const at=new Map(F.spots.map((f,i)=>[f,i]));for(const o of spots){const i=at.get(o.fid);o.i=i==null?-1:i;o.info=info[o.url.replace(GUIDES,'')]||{};o.drawn=''}}
 function wearWind(yes){for(const o of spots){o.m.off('click');o.drawn='';if(o.pop){o.m.closePopup();o.m.unbindPopup()}
-  if(yes){o.m.on('click',o.tap);paint(o)}else{plainShrink(o.m,o.plain);if(o.pop)o.m.bindPopup(o.pop);else o.m.on('click',o.open)}}}
+  if(yes){o.m.on('click',o.tap);paint(o)}else{plainShrink(o.m,o.plain);o.m.on('click',()=>tally(o));if(o.pop)o.m.bindPopup(o.pop);else o.m.on('click',o.open)}}}
 
 // ---- WORDS ON SCREEN ----
 const css=document.createElement('style');css.textContent=`
@@ -345,8 +345,10 @@ function show(){
   c.innerHTML=h;c.scrollTop=top;$('x').onclick=()=>pick(null);
   c.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{const p=spots[e.dataset.i];map.setView([p.lat,p.lon],Math.max(map.getZoom(),9),{animate:false});pick(p)});
 }
+// counts which spots people tap, on the live map only (rapture.goatcounter.com)
+const tally=o=>{try{if(/(^|\.)kitingspots\.com$/.test(location.hostname)&&window.goatcounter&&goatcounter.count)goatcounter.count({path:'map tap: '+(o.url.replace(GUIDES,'').replace(/\/$/,'')||o.name),title:o.name,event:true})}catch{}};
 function pick(o){
-  const old=sel;sel=o;$('card').scrollTop=0;if(mark){mark.remove();mark=null}
+  const old=sel;if(o&&o.m&&o!=old)tally(o);sel=o;$('card').scrollTop=0;if(mark){mark.remove();mark=null}
   if(old&&old.m)paint(old);if(o&&o.m){paint(o);o.m.bringToFront()}
   if(o&&!o.m)mark=L.circleMarker([o.lat,o.lon],{radius:8,color:'#10222e',weight:3,fillColor:'#fff',fillOpacity:1,interactive:false,pane:'pane_spots'}).addTo(map);
   show();if(!o)return;clear(o);
